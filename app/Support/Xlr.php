@@ -1,0 +1,232 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Server;
+use App\Support\GeoIp\GeoIp;
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The current server (from the URL) and everything that depends on it: its B3 database,
+ * the options (global, overridden per server), the game names and the rank/level/league lookups.
+ */
+class Xlr
+{
+    private ?Server $server = null;
+
+    private ?array $options = null;
+
+    private ?array $game = null;
+
+    /** All servers, ordered by id (cached shortly: read on every page for the server switch). */
+    public function servers()
+    {
+        $rows = Cache::remember('xlr.servers', 60, fn () => Server::query()->orderBy('id')->get()->map->getAttributes()->all());
+
+        return Server::hydrate($rows);
+    }
+
+    public function setServer(Server $server): void
+    {
+        $this->server = $server;
+        $this->options = null;
+        $this->game = null;
+    }
+
+    public function server(): Server
+    {
+        if ($this->server === null) {
+            abort(404);
+        }
+
+        return $this->server;
+    }
+
+    public function hasServer(): bool
+    {
+        return $this->server !== null;
+    }
+
+    public function serverId(): int
+    {
+        return (int) $this->server()->id;
+    }
+
+    /** The B3 database of the current server. */
+    public function b3(): Connection
+    {
+        $server = $this->server();
+        $name = 'b3_' . $server->id;
+        if (! config()->has("database.connections.$name")) {
+            [$host, $port] = array_pad(explode(':', (string) $server->dbhost, 2), 2, null);
+            config(["database.connections.$name" => [
+                'driver' => 'mysql',
+                'host' => $host ?: '127.0.0.1',
+                'port' => $port ?: 3306,
+                'database' => $server->dbname,
+                'username' => $server->dbuser,
+                'password' => $server->dbpass,
+                'charset' => 'utf8mb4',
+                'collation' => 'utf8mb4_unicode_ci',
+                'prefix' => '',
+                'strict' => false,
+                'options' => [\PDO::ATTR_TIMEOUT => 5],
+            ]]);
+        }
+
+        return DB::connection($name);
+    }
+
+    /** Options: the global ones, overridden by the server options of the current server. */
+    public function option(string $name, $default = null)
+    {
+        if ($this->options === null) {
+            $serverId = $this->server ? $this->server->id : 0;
+            $this->options = Cache::remember("xlr.options.$serverId", 60, function () use ($serverId) {
+                $options = DB::table('options')->pluck('value', 'name')->all();
+                if ($serverId) {
+                    foreach (DB::table('server_options')->where('server_id', $serverId)->pluck('value', 'name') as $k => $v) {
+                        $options[$k] = $v;
+                    }
+                }
+
+                return $options;
+            });
+        }
+
+        return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
+    }
+
+    /** Real table name of a B3/XLRstats table (the table_* options), e.g. table('playerstats'). */
+    public function table(string $key): string
+    {
+        $defaults = [
+            'clients' => 'clients', 'penalties' => 'penalties', 'aliases' => 'aliases', 'ipaliases' => 'ipaliases',
+            'current_svars' => 'current_svars', 'current_clients' => 'current_clients', 'ctime' => 'xlr_ctime',
+        ];
+        $name = $this->option('table_' . $key, $defaults[$key] ?? 'xlr_' . $key);
+        if ($key === 'ctime' && $name === 'ctime') {
+            $name = 'xlr_ctime';
+        }
+
+        return preg_replace('/[^A-Za-z0-9_]/', '', (string) $name);
+    }
+
+    /** Game data of the current server: names of weapons, maps, teams. */
+    public function game(): array
+    {
+        if ($this->game === null) {
+            $game = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($this->server?->gamename)));
+            $file = resource_path("games/$game.php");
+            $this->game = is_file($file) ? require $file : require resource_path('games/default.php');
+        }
+
+        return $this->game;
+    }
+
+    public function weaponName(?string $key): string
+    {
+        $key = (string) $key;
+
+        return $this->game()['weapons'][$key] ?? $key;
+    }
+
+    public function mapName(?string $key): string
+    {
+        $key = (string) $key;
+
+        return $this->game()['maps'][$key] ?? $key;
+    }
+
+    public function teamName($team): string
+    {
+        $teams = $this->game()['teams'] ?? [];
+        $map = ['red' => '2', 'blue' => '3', 'spectator' => '-1', 'spec' => '-1'];
+        $key = $map[strtolower((string) $team)] ?? (string) $team;
+
+        return $teams[$key] ?? ucfirst(strtolower((string) $team));
+    }
+
+    // ---- ranks, levels, leagues -------------------------------------------------------------
+
+    /** Rank number for a number of kills. */
+    public static function rank(int $kills): int
+    {
+        $result = 1;
+        foreach (config('xlrstats.ranks') as $nr => $rank) {
+            if ($rank['kills'] <= $kills) {
+                $result = $nr;
+            }
+        }
+
+        return $result;
+    }
+
+    /** @return array{name:string,image:string,short:string} */
+    public static function rankInfo(int $nr): array
+    {
+        $rank = config("xlrstats.ranks.$nr") ?? config('xlrstats.ranks.1');
+        $words = preg_split('/\s+/', preg_replace('/\s*\d+$/', '', $rank['name']));
+        $short = strtoupper(implode('', array_map(fn ($w) => substr($w, 0, 1), $words)));
+
+        return ['name' => $rank['name'], 'image' => 'img/ranks/' . $rank['image'], 'short' => $short, 'stars' => (int) (preg_match('/(\d+)$/', $rank['name'], $m) ? $m[1] : 0)];
+    }
+
+    /** Kills needed for the next rank, null on the highest rank. */
+    public static function rankProgress(int $kills): ?array
+    {
+        $ranks = config('xlrstats.ranks');
+        $current = self::rank($kills);
+        if (! isset($ranks[$current + 1])) {
+            return null;
+        }
+        $from = $ranks[$current]['kills'];
+        $to = $ranks[$current + 1]['kills'];
+
+        return ['next' => $current + 1, 'needed' => $to - $kills, 'percent' => $to > $from ? (int) floor(($kills - $from) / ($to - $from) * 100) : 100];
+    }
+
+    public static function level(int $groupBits): array
+    {
+        foreach (config('xlrstats.levels') as $level => $info) {
+            if ($info['bits'] === $groupBits) {
+                return ['level' => $level, 'name' => $info['name']];
+            }
+        }
+
+        return ['level' => 0, 'name' => __('Guest')];
+    }
+
+    /** Skill league (id) of a skill value, null when none. */
+    public static function skillLeague(float $skill): ?int
+    {
+        foreach (config('xlrstats.leagues') as $id => $league) {
+            if ($league['field'] === 'League.skill' && $league['min'] < $skill && $skill < $league['max']) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    public static function flag(?string $ip): array
+    {
+        return GeoIp::country($ip);
+    }
+
+    /** Game color codes (^1 ... ^9) removed. */
+    public static function stripColors(?string $text): string
+    {
+        return preg_replace('/\^[0-9]/', '', (string) $text);
+    }
+
+    /** The name to show for a player: the fixed name if set, without color codes. */
+    public static function playerName(?string $name, ?string $fixed = null): string
+    {
+        $name = trim(self::stripColors(trim((string) $fixed) !== '' ? $fixed : $name));
+
+        return $name !== '' ? $name : 'Unknown Soldier';
+    }
+}
