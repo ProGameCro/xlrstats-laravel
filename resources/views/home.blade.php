@@ -16,6 +16,27 @@
     $avatar = fn () => '<span class="grid size-full place-items-center rounded-full bg-panel-2 text-muted"><svg width="55%" height="55%" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="5"/><path d="M3 22a9 9 0 0 1 18 0z"/></svg></span>';
 @endphp
 
+{{-- Header images (img/carousel/{game}) --}}
+@php $slides = Classic::carousel(strtolower((string) $server->gamename)); @endphp
+@if ($slides)
+    <div data-slider class="relative mb-5 aspect-[16/7] overflow-hidden rounded-card border border-line bg-panel sm:aspect-[1064/326]">
+        @foreach ($slides as $i => $img)
+            <img src="{{ asset($img) }}" alt="" data-slide @if ($i) loading="lazy" @endif
+                 class="absolute inset-0 size-full object-cover transition-opacity duration-700 {{ $i === 0 ? 'opacity-100' : 'opacity-0' }}">
+        @endforeach
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-page/70 via-transparent to-transparent"></div>
+        @if (count($slides) > 1)
+            <button type="button" data-prev class="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur hover:bg-black/55" aria-label="{{ __('Previous') }}"><x-icon name="chevron-left" :size="20" /></button>
+            <button type="button" data-next class="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur hover:bg-black/55" aria-label="{{ __('Next') }}"><x-icon name="chevron-right" :size="20" /></button>
+            <div class="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+                @foreach ($slides as $i => $img)
+                    <button type="button" data-dot class="h-1.5 rounded-full bg-white transition-all {{ $i === 0 ? 'w-6 opacity-100' : 'w-1.5 opacity-50' }}" aria-label="{{ $i + 1 }}"></button>
+                @endforeach
+            </div>
+        @endif
+    </div>
+@endif
+
 {{-- Heading --}}
 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
     <div class="min-w-0">

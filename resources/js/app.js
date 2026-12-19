@@ -190,3 +190,40 @@ document.querySelectorAll('[data-tabs]').forEach((tabs) => {
         );
     });
 }
+
+// Header image slider on the home page: changes every 6 seconds, arrows, dots and swipe.
+document.querySelectorAll('[data-slider]').forEach((slider) => {
+    const slides = [...slider.querySelectorAll('[data-slide]')];
+    const dots = [...slider.querySelectorAll('[data-dot]')];
+    if (slides.length < 2) return;
+    let current = 0;
+    let timer = null;
+    const show = (n) => {
+        current = (n + slides.length) % slides.length;
+        slides.forEach((s, i) => {
+            s.classList.toggle('opacity-100', i === current);
+            s.classList.toggle('opacity-0', i !== current);
+        });
+        dots.forEach((d, i) => {
+            d.classList.toggle('w-6', i === current);
+            d.classList.toggle('w-1.5', i !== current);
+            d.classList.toggle('opacity-50', i !== current);
+        });
+    };
+    const restart = () => {
+        clearInterval(timer);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show(current + 1), 6000);
+    };
+    slider.querySelector('[data-prev]')?.addEventListener('click', () => { show(current - 1); restart(); });
+    slider.querySelector('[data-next]')?.addEventListener('click', () => { show(current + 1); restart(); });
+    dots.forEach((d, i) => d.addEventListener('click', () => { show(i); restart(); }));
+    let x0 = null;
+    slider.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    slider.addEventListener('touchend', (e) => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 40) { show(current + (dx < 0 ? 1 : -1)); restart(); }
+        x0 = null;
+    });
+    restart();
+});
