@@ -76,6 +76,8 @@ Old addresses such as `/1/player_stats/view/7`, `/1/weapon_stats/view/3` or `/1/
 
 ## Deploy (Ubuntu + Apache, beta subdomain)
 
+On AlmaLinux / Rocky / RHEL 9 see [Deploy (AlmaLinux 9 + Apache)](#deploy-almalinux-9--apache).
+
 ```bash
 # 1. Code
 cd /var/www
@@ -135,6 +137,107 @@ cd /var/www/xlrstats-laravel
 git pull
 composer install --no-dev --optimize-autoloader
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan xlr:check
+```
+
+## Deploy (AlmaLinux 9 + Apache)
+
+The same steps as on Ubuntu, with the AlmaLinux names: `dnf`, `httpd` running as user `apache`, PHP 8.3 from the
+Remi repository (Laravel 13 needs PHP 8.3+), `firewalld` and SELinux.
+
+```bash
+# 1. Packages: PHP 8.3 (Remi), Apache, git
+dnf install -y epel-release
+dnf install -y https://rpms.remirepo.net/enterprise/remi-release-9.rpm
+dnf module reset -y php
+dnf module enable -y php:remi-8.3
+dnf install -y php php-cli php-fpm php-mysqlnd php-mbstring php-xml php-zip php-bcmath php-intl php-opcache \
+    php-process httpd mod_ssl git unzip policycoreutils-python-utils
+systemctl enable --now php-fpm httpd
+php -v                                   # must say 8.3
+
+# Optional, when the databases live on this server too
+dnf install -y mariadb-server && systemctl enable --now mariadb && mysql_secure_installation
+
+# 2. Composer
+php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+php composer-setup.php --install-dir=/usr/local/bin --filename=composer && rm composer-setup.php
+
+# 3. Code and configuration
+cd /var/www
+git clone https://github.com/ProGameCro/xlrstats-laravel.git
+cd xlrstats-laravel
+composer install --no-dev --optimize-autoloader
+cp .env.example .env
+nano .env                                # DB_*, APP_URL, BREVO_API_KEY, MAIL_FROM_ADDRESS, TURNSTILE_*
+php artisan key:generate
+
+# 4. Permissions, SELinux and caches
+chown -R apache:apache storage bootstrap/cache
+semanage fcontext -a -t httpd_sys_rw_content_t "/var/www/xlrstats-laravel/storage(/.*)?"
+semanage fcontext -a -t httpd_sys_rw_content_t "/var/www/xlrstats-laravel/bootstrap/cache(/.*)?"
+restorecon -Rv /var/www/xlrstats-laravel
+setsebool -P httpd_can_network_connect on      # Brevo API, Turnstile, live server status
+setsebool -P httpd_can_network_connect_db on   # B3 databases on other hosts
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+
+# 5. Firewall
+firewall-cmd --permanent --add-service=http --add-service=https
+firewall-cmd --reload
+
+# 6. Health check
+php artisan xlr:check
+```
+
+SELinux is on by default. When the site answers with a 500 error or "permission denied" although the file permissions
+look right, check `ausearch -m avc -ts recent`; it is almost always a missing context or boolean from step 4.
+
+Apache virtual host (`/etc/httpd/conf.d/beta.xlr.cod4x.org.conf`; `mod_rewrite` and PHP-FPM are enabled by default):
+
+```apache
+<VirtualHost *:80>
+    ServerName beta.xlr.cod4x.org
+    DocumentRoot /var/www/xlrstats-laravel/public
+
+    <Directory /var/www/xlrstats-laravel/public>
+        AllowOverride All
+        Require all granted
+        Options -Indexes
+    </Directory>
+
+    ErrorLog /var/log/httpd/xlrstats-laravel-error.log
+    CustomLog /var/log/httpd/xlrstats-laravel-access.log combined
+</VirtualHost>
+```
+
+```bash
+apachectl configtest && systemctl reload httpd
+dnf install -y certbot python3-certbot-apache && certbot --apache -d beta.xlr.cod4x.org   # or a Cloudflare origin certificate
+```
+
+SSH on a custom port (for example 1987) needs SELinux and the firewall to know about it:
+
+```bash
+semanage port -a -t ssh_port_t -p tcp 1987
+firewall-cmd --permanent --add-port=1987/tcp && firewall-cmd --reload
+# then set "Port 1987" in /etc/ssh/sshd_config and: systemctl restart sshd (keep the current session open until a new login works)
+```
+
+When B3 runs on a different server, allow the new server's IP on the B3 database there:
+
+```sql
+CREATE USER 'xlr'@'NEW_SERVER_IP' IDENTIFIED BY '...';
+GRANT SELECT, UPDATE ON b3.* TO 'xlr'@'NEW_SERVER_IP';
+```
+
+### Update (AlmaLinux)
+
+```bash
+cd /var/www/xlrstats-laravel
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
+chown -R apache:apache storage bootstrap/cache && restorecon -R storage bootstrap/cache
 php artisan xlr:check
 ```
 
