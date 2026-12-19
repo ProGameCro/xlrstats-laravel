@@ -1,5 +1,5 @@
 {{-- Hit zones on a body silhouette (front view: the figure's right side is on the left). --}}
-@props(['zones', 'field' => 'kills', 'color' => '#c4f03c'])
+@props(['zones', 'field' => 'kills', 'color' => 'var(--color-lime)'])
 @php
     $shapes = [
         'head' => [['circle', 60, 22, 16]],
@@ -34,9 +34,9 @@
                 $title = str_replace('_', ' ', ($sd !== 0 ? $sd . ' ' : '') . $region) . ': ' . number_format($v / $total * 100, 1) . '%';
             @endphp
             @if ($sh[0] === 'circle')
-                <circle cx="{{ $sh[1] }}" cy="{{ $sh[2] }}" r="{{ $sh[3] }}" fill="{{ $v > 0 ? $color : '#8b95a7' }}" fill-opacity="{{ round($op, 2) }}" stroke="#1d2531"><title>{{ $title }}</title></circle>
+                <circle cx="{{ $sh[1] }}" cy="{{ $sh[2] }}" r="{{ $sh[3] }}" style="fill: {{ $v > 0 ? $color : '#8b95a7' }}" fill-opacity="{{ round($op, 2) }}" stroke="#1d2531"><title>{{ $title }}</title></circle>
             @else
-                <rect x="{{ $sh[1] }}" y="{{ $sh[2] }}" width="{{ $sh[3] }}" height="{{ $sh[4] }}" rx="{{ $sh[5] }}" fill="{{ $v > 0 ? $color : '#8b95a7' }}" fill-opacity="{{ round($op, 2) }}" stroke="#1d2531"><title>{{ $title }}</title></rect>
+                <rect x="{{ $sh[1] }}" y="{{ $sh[2] }}" width="{{ $sh[3] }}" height="{{ $sh[4] }}" rx="{{ $sh[5] }}" style="fill: {{ $v > 0 ? $color : '#8b95a7' }}" fill-opacity="{{ round($op, 2) }}" stroke="#1d2531"><title>{{ $title }}</title></rect>
             @endif
         @endforeach
     @endforeach

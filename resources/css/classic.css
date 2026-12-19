@@ -111,3 +111,21 @@ body {
         box-sizing: border-box;
     }
 }
+
+/* the part of Tailwind's preflight the new pages need (browser defaults: figure margins, grey buttons) */
+@layer base {
+    .classic-content :where(figure, blockquote, dl, dd, p, h1, h2, h3, h4, h5, h6, ol, ul, pre) {
+        margin: 0;
+    }
+    .classic-content :where(button, [type='button'], [type='submit']) {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 0 solid;
+        padding: 0;
+        cursor: pointer;
+    }
+    .classic-content :where(svg, img) {
+        max-width: 100%;
+    }
+}
