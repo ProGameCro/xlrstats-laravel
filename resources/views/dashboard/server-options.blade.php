@@ -11,7 +11,7 @@
             @foreach (\App\Http\Controllers\Dashboard\OptionController::OVERRIDABLE as $name)
                 @php $o = $overrides[$name] ?? null; @endphp
                 <tr>
-                    <td class="max-w-[360px]"><div class="font-mono text-[13px] font-semibold text-head">{{ $name }}</div>
+                    <td class="max-w-[360px]" data-stack="full"><div class="font-mono text-[13px] font-semibold text-head">{{ $name }}</div>
                         <div class="text-[13px] text-muted">{{ strip_tags((string) ($descriptions[$name] ?? '')) }}</div></td>
                     <td class="text-muted">{{ $globals[$name] ?? '–' }}</td>
                     <td>

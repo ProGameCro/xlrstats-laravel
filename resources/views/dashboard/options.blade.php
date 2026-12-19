@@ -23,7 +23,7 @@
                     <tbody>
                     @foreach ($grouped[$key] ?? [] as $o)
                         <tr>
-                            <td class="max-w-[420px]">
+                            <td class="max-w-[420px]" data-stack="full">
                                 <div class="font-mono text-[13px] font-semibold text-head">{{ $o->name }}</div>
                                 <div class="mt-0.5 text-[13px] text-muted [&_b]:mr-1 [&_b]:rounded [&_b]:bg-panel-2 [&_b]:px-1.5 [&_b]:py-0.5 [&_b]:font-semibold [&_b]:text-ink">{!! strip_tags((string) $o->description, '<b>') !!}</div>
                             </td>

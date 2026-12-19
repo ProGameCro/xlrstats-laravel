@@ -160,3 +160,78 @@ html[data-theme='dark'] .card {
         @apply size-[18px] rounded accent-[#f5a00b];
     }
 }
+
+/* Phones: every table row becomes a small card, column name on the left (labels filled in by the layout script). */
+@media (max-width: 639px) {
+    main .table-x:not(.keep) thead {
+        display: none;
+    }
+    main .table-x:not(.keep),
+    main .table-x:not(.keep) tbody,
+    main .table-x:not(.keep) tr {
+        display: block;
+        width: 100%;
+    }
+    main .table-x:not(.keep) tbody tr {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--color-line);
+    }
+    main .table-x:not(.keep) tbody tr:last-child {
+        border-bottom: 0;
+    }
+    main .table-x:not(.keep) td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 5px 0;
+        border: 0;
+        white-space: normal;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+    main .table-x:not(.keep) td::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        text-align: left;
+        color: var(--color-muted);
+    }
+    main .table-x:not(.keep) td[data-label='']::before,
+    main .table-x:not(.keep) td[colspan]::before {
+        content: none;
+    }
+    main .table-x:not(.keep) td[colspan] {
+        justify-content: center;
+    }
+    main .table-x:not(.keep) td > form,
+    main .table-x:not(.keep) td > div {
+        justify-content: flex-end;
+    }
+    main .table-x:not(.keep) td .input {
+        max-width: 100%;
+        min-width: 0;
+    }
+    main .scroll-x {
+        overflow-x: visible;
+    }
+}
+@media (max-width: 639px) {
+    /* cells that need the whole row: descriptions, forms */
+    main .table-x:not(.keep) td[data-stack='full'] {
+        display: block;
+        text-align: left;
+    }
+    main .table-x:not(.keep) td[data-stack='full']::before {
+        content: none;
+    }
+    main .table-x:not(.keep) td[data-stack='full'] > form {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+}

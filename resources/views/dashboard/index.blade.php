@@ -14,8 +14,8 @@
         [__('Player Soldiers'), number_format($counts['soldiers']), __('accounts linked to players'), 'gamepad'],
         [__('Staff'), number_format($counts['staff']), 'PHP ' . $php . ' · Laravel ' . $laravel, 'shield'],
     ] as [$label, $value, $hint, $icon])
-        <div class="card card-pad flex items-start gap-4">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime"><x-icon :name="$icon" :size="20" /></span>
+        <div class="card card-pad flex min-w-0 items-start gap-4">
+            <span class="hidden size-11 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime sm:grid"><x-icon :name="$icon" :size="20" /></span>
             <div class="min-w-0">
                 <div class="text-[13px] font-medium text-muted">{{ $label }}</div>
                 <div class="font-display text-2xl font-bold text-head">{{ $value }}</div>

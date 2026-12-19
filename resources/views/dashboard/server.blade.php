@@ -18,8 +18,8 @@
         [__('Online now'), ($vars['OnlinePlayers'] ?? $online) . ($vars ? ' / ' . ($vars['sv_maxclients'] ?? '?') : ''), $vars ? $xlr->mapName($vars['Map'] ?? '') : '–', 'activity'],
         [__('Player Soldiers'), number_format($soldiers), __('Server group') . ': ' . ($group ?? '–'), 'gamepad'],
     ] as [$label, $value, $hint, $icon])
-        <div class="card card-pad flex items-start gap-4">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime"><x-icon :name="$icon" :size="20" /></span>
+        <div class="card card-pad flex min-w-0 items-start gap-4">
+            <span class="hidden size-11 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime sm:grid"><x-icon :name="$icon" :size="20" /></span>
             <div class="min-w-0">
                 <div class="text-[13px] font-medium text-muted">{{ $label }}</div>
                 <div class="font-display text-2xl font-bold text-head">{{ $value }}</div>
@@ -34,11 +34,11 @@
         <div class="card-pad pb-3"><h2 class="card-title"><x-icon name="server" class="text-lime" /> {{ __('Server status') }}</h2>
             <p class="mt-1 text-[13px] text-muted">{{ __('Variables written by the B3 status plugin.') }}</p></div>
         <div class="scroll-x">
-            <table class="table-x">
+            <table class="table-x keep">
                 <thead><tr><th>{{ __('Name') }}</th><th>{{ __('Value') }}</th></tr></thead>
                 <tbody>
                 @forelse (collect($vars)->sortKeys(SORT_NATURAL | SORT_FLAG_CASE) as $k => $v)
-                    <tr><td class="font-mono text-[13px] text-muted">{{ $k }}</td><td class="break-all text-head">{{ Xlr::stripColors((string) $v) }}</td></tr>
+                    <tr><td class="font-mono text-[13px] text-muted">{{ $k }}</td><td class="whitespace-normal break-all text-head">{{ Xlr::stripColors((string) $v) }}</td></tr>
                 @empty
                     <tr><td colspan="2" class="py-8 text-center text-muted">{{ __('No status data. Is the B3 status plugin writing to the database?') }}</td></tr>
                 @endforelse

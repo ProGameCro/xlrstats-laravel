@@ -17,11 +17,11 @@
             @forelse ($players as $p)
                 <tr class="{{ $p->hide ? 'opacity-60' : '' }}">
                     <td class="text-muted">{{ $p->id }}</td>
-                    <td class="max-w-[200px]"><a href="{{ route('dashboard.players.show', ['player' => $p->id]) }}" class="block truncate text-cyan hover:underline">{{ Xlr::stripColors($p->name) }}</a><div class="text-xs text-muted">{{ $p->connections }} {{ __('connections') }}</div></td>
+                    <td class="max-w-[200px]" data-stack="full"><a href="{{ route('dashboard.players.show', ['player' => $p->id]) }}" class="block truncate text-cyan hover:underline">{{ Xlr::stripColors($p->name) }}</a><div class="text-xs text-muted">{{ $p->connections }} {{ __('connections') }}</div></td>
                     <td class="num font-semibold text-head">{{ number_format($p->skill) }}</td>
                     <td class="num hidden sm:table-cell">{{ number_format($p->kills) }}</td>
-                    <td>
-                        <form method="post" action="{{ route('dashboard.players.update', $p->id) }}" class="flex items-center gap-2">
+                    <td data-stack="full">
+                        <form method="post" action="{{ route('dashboard.players.update', $p->id) }}" class="flex flex-wrap items-center gap-2">
                             @csrf @method('put')
                             <input name="fixed_name" value="{{ $p->fixed_name }}" maxlength="64" placeholder="{{ __('fixed name') }}" class="input h-9 w-40" aria-label="{{ __('Fixed name') }}">
                             <label class="flex items-center gap-1.5 text-xs text-muted"><input type="hidden" name="hide" value="0"><input type="checkbox" name="hide" value="1" @checked($p->hide) class="size-4 accent-[#e5484d]"> {{ __('hide') }}</label>

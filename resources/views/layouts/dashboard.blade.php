@@ -156,6 +156,14 @@
                 document.documentElement.dataset.theme = t;
                 try { localStorage.setItem('dash-theme', t); } catch (e) {}
             });
+            // column names for the phone layout of tables
+            document.querySelectorAll('main .table-x').forEach((t) => {
+                const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+                t.querySelectorAll('tbody tr').forEach((tr) => {
+                    let i = 0;
+                    [...tr.children].forEach((td) => { if (!td.hasAttribute('data-label')) td.dataset.label = heads[i] ?? ''; i += td.colSpan || 1; });
+                });
+            });
             document.querySelectorAll('[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
         })();
     </script>
