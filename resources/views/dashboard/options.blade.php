@@ -28,7 +28,11 @@
                                 <div class="mt-0.5 text-[13px] text-muted [&_b]:mr-1 [&_b]:rounded [&_b]:bg-panel-2 [&_b]:px-1.5 [&_b]:py-0.5 [&_b]:font-semibold [&_b]:text-ink">{!! strip_tags((string) $o->description, '<b>') !!}</div>
                             </td>
                             <td class="min-w-[220px]">
-                                @if (in_array($o->name, $switches, true))
+                                @if ($o->name === 'theme')
+                                    <select name="options[theme]" @disabled($o->locked) data-lockable class="input h-10 disabled:bg-panel-2 disabled:text-muted" aria-label="theme">
+                                        @foreach (array_keys(Xlr::THEMES) as $t)<option value="{{ $t }}" @selected(strcasecmp($t, (string) $o->value) === 0 || ($t === 'Default' && $o->value === ''))>{{ $t }}</option>@endforeach
+                                    </select>
+                                @elseif (in_array($o->name, $switches, true))
                                     <label class="check"><input type="hidden" name="options[{{ $o->name }}]" value="0"><input type="checkbox" name="options[{{ $o->name }}]" value="1" @checked($o->value === '1') @disabled($o->locked) data-lockable> {{ __('Yes') }}</label>
                                 @else
                                     <input name="options[{{ $o->name }}]" value="{{ $o->value }}" @disabled($o->locked) data-lockable class="input h-10 disabled:bg-panel-2 disabled:text-muted" aria-label="{{ $o->name }}">

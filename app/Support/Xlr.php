@@ -140,6 +140,39 @@ class Xlr
         return $this->game()['maps'][$key] ?? $key;
     }
 
+    /** Site themes: option value (old XLRstats theme names) => [slug, browser bar color]. */
+    public const THEMES = [
+        'Command' => ['command', '#07090d'],
+        'Dark' => ['dark', '#0e1116'],
+        'DefaultDark' => ['defaultdark', '#000000'],
+        '10Tr' => ['10tr', '#000000'],
+        'Default' => ['default', '#eef0f3'],
+        'Minimal' => ['minimal', '#fafafa'],
+    ];
+
+    private function themeEntry(): array
+    {
+        $value = trim((string) $this->option('theme', 'Command'));
+        foreach (self::THEMES as $name => $entry) {
+            if (strcasecmp($name, $value) === 0) {
+                return $entry;
+            }
+        }
+
+        return $value === '' ? self::THEMES['Default'] : self::THEMES['Command'];
+    }
+
+    /** Theme of the current server as used in <html data-site-theme>. */
+    public function theme(): string
+    {
+        return $this->themeEntry()[0];
+    }
+
+    public function themeColor(): string
+    {
+        return $this->themeEntry()[1];
+    }
+
     /** "tdm" -> "Team Deathmatch" (game types of CoD and Urban Terror). */
     public function gameTypeName(?string $type): string
     {

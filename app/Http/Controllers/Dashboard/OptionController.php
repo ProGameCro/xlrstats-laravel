@@ -14,7 +14,7 @@ class OptionController extends Controller
     public const SWITCHES = ['hide_banned', 'show_banlist', 'show_bans_only', 'ban_disputable', 'showMIA', 'must_accept_cookies', 'show_donate_button'];
 
     /** Options a server may override. */
-    public const OVERRIDABLE = ['min_connections', 'min_kills', 'max_days', 'hide_banned', 'show_banlist', 'showMIA', 'opponents_count', 'homelink'];
+    public const OVERRIDABLE = ['min_connections', 'min_kills', 'max_days', 'hide_banned', 'show_banlist', 'showMIA', 'opponents_count', 'homelink', 'theme'];
 
     public function index()
     {
@@ -64,6 +64,13 @@ class OptionController extends Controller
             'value' => ['nullable', 'string', 'max:2000'],
         ]);
         $serverId = app(\App\Support\Xlr::class)->serverId();
+        if (trim((string) ($data['value'] ?? '')) === '') {
+            // empty: the server uses the global value again
+            DB::table('server_options')->where('server_id', $serverId)->where('name', $data['name'])->delete();
+            $this->forget();
+
+            return back()->with('status', __('Server option removed.'));
+        }
         DB::table('server_options')->updateOrInsert(
             ['server_id' => $serverId, 'name' => $data['name']],
             ['value' => (string) ($data['value'] ?? '')],

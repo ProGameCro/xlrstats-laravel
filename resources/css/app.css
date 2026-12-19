@@ -22,10 +22,107 @@
     --color-gold: #f5c84c;
     --color-silver: #c9d3e0;
     --color-bronze: #d89a6a;
+    --color-on-lime: #07090d;
 
     --radius-card: 16px;
 }
 
 html {
     color-scheme: dark;
+}
+
+/*
+ * Site themes, chosen in Dashboard > Options > theme (a server can override it).
+ * The names are the ones of the old XLRstats themes: Command (above), Dark, DefaultDark, 10Tr, Default, Minimal.
+ */
+html[data-site-theme='dark'] {
+    --color-page: #0e1116;
+    --color-panel: #161a21;
+    --color-panel-2: #1d222b;
+    --color-line: #2e3542;
+    --color-ink: #c9d1dc;
+    --color-muted: #8b96a8;
+    --color-head: #e8edf3;
+    --color-lime: #f5a711;
+    --color-cyan: #4fb3ff;
+    --color-on-lime: #1a1000;
+}
+html[data-site-theme='dark'] body {
+    background-color: #0e1116;
+    background-image:
+        radial-gradient(ellipse 60% 45% at 12% 0%, rgb(245 167 17 / 0.13), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 92% 18%, rgb(79 179 255 / 0.1), transparent 70%),
+        radial-gradient(ellipse 70% 50% at 50% 110%, rgb(245 167 17 / 0.07), transparent 70%),
+        url('/img/background-topo.jpg');
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    background-attachment: fixed;
+}
+html[data-site-theme='dark'] .card {
+    background-color: rgb(22 26 33 / 0.88);
+    backdrop-filter: blur(6px);
+}
+
+html[data-site-theme='defaultdark'] {
+    --color-page: #000000;
+    --color-panel: #141414;
+    --color-panel-2: #1c1c1c;
+    --color-line: #2c2c2c;
+    --color-ink: #d0d0d0;
+    --color-muted: #8c8c8c;
+    --color-head: #ffffff;
+    --color-lime: #c9a227;
+    --color-cyan: #e0bf4a;
+    --color-on-lime: #000000;
+    --radius-card: 6px;
+}
+
+html[data-site-theme='10tr'] {
+    --color-page: #000000;
+    --color-panel: #151515;
+    --color-panel-2: #1e1e1e;
+    --color-line: #2e2e2e;
+    --color-ink: #d2d2d2;
+    --color-muted: #8c8c8c;
+    --color-head: #ffffff;
+    --color-lime: #e2471b;
+    --color-cyan: #ff8a50;
+    --color-on-lime: #ffffff;
+    --radius-card: 6px;
+}
+html[data-site-theme='10tr'] .card,
+html[data-site-theme='defaultdark'] .card {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 120px);
+}
+
+/* light themes: white boxes on a light page, "white" overlays become dark */
+html[data-site-theme='default'],
+html[data-site-theme='minimal'] {
+    color-scheme: light;
+    --color-page: #eef0f3;
+    --color-panel: #ffffff;
+    --color-panel-2: #f5f6f8;
+    --color-line: #e1e4e9;
+    --color-ink: #374151;
+    --color-muted: #6b7280;
+    --color-head: #111827;
+    --color-lime: #f29d0a;
+    --color-cyan: #0a7cc0;
+    --color-hot: #dc3c3c;
+    --color-gold: #d99a06;
+    --color-silver: #8f9aa8;
+    --color-bronze: #b86f3b;
+    --color-on-lime: #1f1300;
+    --color-white: #0b0f17;
+}
+html[data-site-theme='default'] .card {
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 18px rgb(16 24 40 / 0.06);
+}
+html[data-site-theme='minimal'] {
+    --color-page: #fafafa;
+    --color-panel-2: #f4f4f5;
+    --color-line: #e7e7ea;
+    --color-lime: #18181b;
+    --color-cyan: #2563eb;
+    --color-on-lime: #ffffff;
+    --radius-card: 10px;
 }

@@ -22,7 +22,7 @@
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('leagues') }}" class="btn btn-ghost"><x-icon name="trophy" :size="15" /> {{ __('All leagues') }}</a>
         @if ($xlr->option('show_donate_button'))
-            <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=M7PRA47W8LZ66" class="btn bg-[#2fa84f] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110" rel="noopener" target="_blank">{{ __('Donate!') }}</a>
+            <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=M7PRA47W8LZ66" class="btn bg-[#2fa84f] px-3 py-1.5 text-xs font-semibold text-[#fff] hover:brightness-110" rel="noopener" target="_blank">{{ __('Donate!') }}</a>
         @endif
     </div>
 </div>
@@ -96,7 +96,7 @@
         <div class="card card-pad group relative flex items-center gap-4 lg:col-span-4 {{ $i === 0 ? 'border-gold/40 bg-gradient-to-br from-gold/[0.08] to-transparent' : '' }} hover:border-muted/40">
             <span class="relative size-14 shrink-0">
                 {!! $avatar() !!}
-                <span class="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border-2 border-panel text-[11px] font-bold text-page {{ ['bg-gold', 'bg-silver', 'bg-bronze'][$i] }}">{{ $i + 1 }}</span>
+                <span class="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border-2 border-panel text-[11px] font-bold text-[#07090d] {{ ['bg-gold', 'bg-silver', 'bg-bronze'][$i] }}">{{ $i + 1 }}</span>
             </span>
             <div class="min-w-0 flex-1">
                 @php [$cc, $country] = Xlr::flag($p->ip ?? null); @endphp

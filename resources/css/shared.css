@@ -14,7 +14,7 @@
         @apply transition-colors;
     }
     ::selection {
-        @apply bg-lime text-page;
+        @apply bg-lime text-on-lime;
     }
 }
 
@@ -47,7 +47,7 @@
         @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition;
     }
     .btn-lime {
-        @apply bg-lime text-page hover:brightness-110;
+        @apply bg-lime text-on-lime hover:brightness-110;
     }
     .btn-ghost {
         @apply border border-line text-ink hover:border-muted/60 hover:text-head;

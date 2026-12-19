@@ -15,11 +15,11 @@
     $logoText = (string) config('app.name', 'XLRstats');
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-site-theme="{{ $xlr->theme() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#07090d">
+    <meta name="theme-color" content="{{ $xlr->themeColor() }}">
     <title>{{ trim(($title ?? '') . ' · ' . $server->displayName(), ' ·') }} — {{ $logoText }}</title>
     <link rel="icon" href="{{ asset('img/logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +27,7 @@
 <body class="min-h-dvh">
     {{-- Rail (desktop) --}}
     <aside class="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col items-center border-r border-line bg-page py-4 lg:flex">
-        <a href="{{ route('home') }}" class="grid size-10 place-items-center rounded-xl bg-lime font-display text-lg font-bold text-page" title="{{ $logoText }}">{{ mb_substr($logoText, 0, 1) }}</a>
+        <a href="{{ route('home') }}" class="grid size-10 place-items-center rounded-xl bg-lime font-display text-lg font-bold text-on-lime" title="{{ $logoText }}">{{ mb_substr($logoText, 0, 1) }}</a>
         <nav class="mt-8 flex flex-col gap-2">
             @foreach (array_merge($nav, $extra) as [$route, $label, $icon])
                 <a href="{{ route($route) }}" data-label="{{ $label }}" aria-label="{{ $label }}"
@@ -54,7 +54,7 @@
         {{-- Top bar --}}
         <header class="sticky top-0 z-30 border-b border-line bg-page/85 backdrop-blur-xl">
             <div class="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
-                <a href="{{ route('home') }}" class="grid size-9 shrink-0 place-items-center rounded-xl bg-lime font-display font-bold text-page lg:hidden">{{ mb_substr($logoText, 0, 1) }}</a>
+                <a href="{{ route('home') }}" class="grid size-9 shrink-0 place-items-center rounded-xl bg-lime font-display font-bold text-on-lime lg:hidden">{{ mb_substr($logoText, 0, 1) }}</a>
 
                 {{-- Server switch --}}
                 <details data-menu class="group relative min-w-0">
@@ -115,7 +115,7 @@
                     </details>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-ghost shrink-0 px-3" aria-label="{{ __('Log in') }}"><x-icon name="user" :size="16" /><span class="hidden sm:inline">{{ __('Log in') }}</span></a>
-                    @if (config('xlrstats.registration', true))<a href="{{ route('register') }}" class="btn hidden shrink-0 border border-white/80 bg-white/90 px-3 text-page hover:bg-white md:inline-flex">{{ __('Register') }}</a>@endif
+                    @if (config('xlrstats.registration', true))<a href="{{ route('register') }}" class="btn hidden shrink-0 border border-head bg-head px-3 text-page hover:brightness-110 md:inline-flex">{{ __('Register') }}</a>@endif
                 @endauth
             </div>
         </header>

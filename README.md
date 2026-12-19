@@ -51,6 +51,10 @@ The current server is chosen in the sidebar (also inactive servers). Mail and an
 
 Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
 
+Site themes (Dashboard > Options > `theme`, a server can override it under Server Options), the themes of the old
+XLRstats: **Command** (default), **Dark** (topographic background, orange), **DefaultDark** (black and gold),
+**10Tr** (black and red), **Default** (light) and **Minimal** (light, black and white).
+
 Languages: English and Croatian (`lang/hr.json`, `lang/hr/validation.php`). The visitor switches with the HR / EN button
 in the top bar (remembered in a cookie); without a choice the browser language decides (hr, bs, sr → Croatian), then
 `APP_LOCALE`.

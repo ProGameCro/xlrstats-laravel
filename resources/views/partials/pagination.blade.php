@@ -14,7 +14,7 @@
             @if (is_array($element))
                 @foreach ($element as $page => $url)
                     @if ($page == $paginator->currentPage())
-                        <span class="grid h-9 min-w-9 place-items-center rounded-lg bg-lime px-2 font-semibold text-page tabular-nums">{{ $page }}</span>
+                        <span class="grid h-9 min-w-9 place-items-center rounded-lg bg-lime px-2 font-semibold text-on-lime tabular-nums">{{ $page }}</span>
                     @else
                         <a href="{{ $url }}" class="hidden h-9 min-w-9 place-items-center rounded-lg border border-line px-2 tabular-nums hover:border-muted/50 sm:grid">{{ $page }}</a>
                     @endif
