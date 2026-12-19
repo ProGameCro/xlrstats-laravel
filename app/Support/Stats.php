@@ -117,6 +117,13 @@ class Stats
         });
     }
 
+    /** Players that played last, also those under the ranking thresholds (not hidden). */
+    public function recentPlayers(int $limit = 8): array
+    {
+        return $this->cache("recent_players_$limit", 120, fn () => $this->players()->where('s.hide', 0)
+            ->orderByDesc('c.time_edit')->limit($limit)->get()->all());
+    }
+
     /** Most kills per round (award of the classic home page). */
     public function mostEfficient(): ?object
     {

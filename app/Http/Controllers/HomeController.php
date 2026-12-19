@@ -32,7 +32,8 @@ class HomeController extends Controller
             'weapons' => array_slice($stats->weapons(), 0, 5),
             'favMap' => collect($stats->maps())->sortByDesc('rounds')->first(),
             'onlinePlayers' => array_values(array_filter($stats->onlinePlayers(), fn ($o) => empty($o['hide']))),
-            'lastSeen' => $stats->lastSeen(5),
+            'lastSeen' => $stats->lastSeen(5) ?: $stats->recentPlayers(5),
+            'recent' => $stats->recentPlayers(8),
             'mia' => $xlr->option('showMIA') ? $stats->missingInAction(5) : [],
             'awards' => array_intersect_key($fame, array_flip(['skill', 'kills', 'ratio', 'winstreak', 'rounds', 'headshots', 'assists'])),
         ]);

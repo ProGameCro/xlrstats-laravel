@@ -698,5 +698,7 @@
     "No options.": "Nema opcija.",
     "Changes are saved for all servers.": "Promjene vrijede za sve servere.",
     "Locked options can not be changed: tap the lock to edit them. A server can override some options under Server Options.": "Zaključane opcije se ne mogu mijenjati: dodirni lokot da ih otključaš. Server može nadjačati neke opcije pod Server Options.",
-    "No": "Ne"
+    "No": "Ne",
+    "Recently played": "Nedavno igrali",
+    "played on this server": "igralo na ovom serveru"
 }

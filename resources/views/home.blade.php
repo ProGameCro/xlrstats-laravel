@@ -79,21 +79,34 @@
             </div>
         </div>
         <div class="border-t border-line p-5 sm:p-6 md:border-l md:border-t-0">
-            <h2 class="card-title"><x-icon name="users" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('On the server') }}</span></h2>
-            <ul class="mt-4 max-h-[260px] space-y-1 overflow-y-auto text-sm">
-                @forelse ($onlinePlayers as $o)
-                    <li class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
-                        @if ($o['stats_id'])
-                            <x-player :p="(object) ['id' => $o['stats_id'], 'name' => $o['Name'], 'fixed_name' => null, 'ip' => $o['IP'] ?? null]" />
-                        @else
-                            <span class="truncate text-head">{{ Xlr::playerName($o['Name']) }}</span>
-                        @endif
-                        <span class="shrink-0 text-xs tabular-nums text-muted">{{ isset($o['skill']) ? number_format($o['skill']) : '' }}</span>
-                    </li>
-                @empty
-                    <li class="px-2 text-muted">{{ __('Nobody is playing right now.') }}</li>
-                @endforelse
-            </ul>
+            @if (! count($onlinePlayers) && count($recent ?? []))
+                <h2 class="card-title"><x-icon name="clock" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('Recently played') }}</span></h2>
+                <p class="mt-1 text-xs text-muted">{{ __('Nobody is playing right now.') }}</p>
+                <ul class="mt-3 max-h-[260px] space-y-0.5 overflow-y-auto text-sm">
+                    @foreach ($recent as $p)
+                        <li class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
+                            <x-player :p="$p" />
+                            <span class="shrink-0 text-xs tabular-nums text-muted" title="{{ date('Y-m-d H:i', $p->time_edit) }}">{{ \Illuminate\Support\Carbon::createFromTimestamp($p->time_edit)->diffForHumans(short: true) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <h2 class="card-title"><x-icon name="users" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('On the server') }}</span></h2>
+                <ul class="mt-4 max-h-[260px] space-y-1 overflow-y-auto text-sm">
+                    @forelse ($onlinePlayers as $o)
+                        <li class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
+                            @if ($o['stats_id'])
+                                <x-player :p="(object) ['id' => $o['stats_id'], 'name' => $o['Name'], 'fixed_name' => null, 'ip' => $o['IP'] ?? null]" />
+                            @else
+                                <span class="truncate text-head">{{ Xlr::playerName($o['Name']) }}</span>
+                            @endif
+                            <span class="shrink-0 text-xs tabular-nums text-muted">{{ isset($o['skill']) ? number_format($o['skill']) : '' }}</span>
+                        </li>
+                    @empty
+                        <li class="px-2 text-muted">{{ __('Nobody is playing right now.') }}</li>
+                    @endforelse
+                </ul>
+            @endif
         </div>
     </section>
 
@@ -101,7 +114,7 @@
     <div class="grid grid-cols-2 gap-4 lg:col-span-4">
         @php $favWeapon = $weapons[0] ?? null; @endphp
         @foreach ([
-            [__('Players'), number_format($totals['ranked']), __('competing on this server'), 'user', null, false],
+            [__('Players'), number_format($totals['ranked'] ?: $totals['players']), $totals['ranked'] ? __('competing on this server') : __('played on this server'), 'user', null, false],
             [__('Kills'), number_format($totals['kills']), __('all time'), 'crosshair', null, false],
             [__('Favourite weapon'), $favWeapon ? $xlr->weaponName($favWeapon->name) : '–', null, 'flame', $favWeapon ? route('weapons.show', ['weapon' => $favWeapon->id]) : null, false],
             [__('Favourite map'), $favMap ? $xlr->mapName($favMap->name) : '–', null, 'map', $favMap ? route('maps.show', ['map' => $favMap->id]) : null, true],
@@ -116,7 +129,7 @@
     </div>
 
     {{-- Podium --}}
-    @forelse ($podium as $i => $p)
+    @foreach ($podium as $i => $p)
         <div class="card card-pad group relative flex items-center gap-4 lg:col-span-4 {{ $i === 0 ? 'border-gold/40 bg-gradient-to-br from-gold/[0.08] to-transparent' : '' }} hover:border-muted/40">
             <span class="relative size-14 shrink-0">
                 {!! $avatar() !!}
@@ -137,14 +150,14 @@
             </div>
             <a href="{{ route('players.show', ['player' => $p->id]) }}" class="absolute inset-0 rounded-card" aria-label="{{ Xlr::playerName($p->name, $p->fixed_name) }}"></a>
         </div>
-    @empty
-        <div class="card card-pad text-sm text-muted lg:col-span-12">{{ __('No ranked players yet.') }}</div>
-    @endforelse
+    @endforeach
 
-    {{-- Leagues + awards --}}
+    {{-- Leagues + awards (the right column takes the full width when both are empty) --}}
+    @php $leftEmpty = $shownLeagues->isEmpty() && ! count($awards); @endphp
+    @unless ($leftEmpty)
     <div class="grid content-start gap-4 md:grid-cols-2 lg:col-span-8">
         @foreach ($shownLeagues as $id => $league)
-            <section class="card">
+            <section @class(['card', 'md:col-span-2' => $loop->last && $shownLeagues->count() % 2 === 1])>
                 <div class="card-pad flex items-center justify-between pb-2">
                     <h2 class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{ $league['color'] ?: '#7be0ff' }}" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg> <span class="kicker !text-[12px] text-head">{{ __($league['name']) }}</span></h2>
                     <a href="{{ route('leagues', ['league' => $id]) }}" class="text-xs text-muted hover:text-lime">{{ __('view') }} →</a>
@@ -187,8 +200,10 @@
         @endif
     </div>
 
+    @endunless
+
     {{-- Right column --}}
-    <div class="grid content-start gap-4 lg:col-span-4">
+    <div class="grid content-start gap-4 {{ $leftEmpty ? 'md:grid-cols-2 lg:col-span-12 lg:grid-cols-3' : 'lg:col-span-4' }}">
         <section class="card card-pad">
             <div class="flex items-center justify-between">
                 <h2 class="card-title"><x-icon name="crosshair" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('Top weapons') }}</span></h2>
