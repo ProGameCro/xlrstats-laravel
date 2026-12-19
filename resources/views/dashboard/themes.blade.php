@@ -13,6 +13,12 @@
     $active = fn ($name, $value) => strcasecmp($name, (string) $value) === 0 || ($name === 'Default' && $value === '');
 @endphp
 
+@php $siteUrl = route('home', ['server' => $server->id]); $now = $override ?? $global; @endphp
+<div class="callout mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <span>{{ __(':s now uses the theme', ['s' => $server->displayName()]) }} <b>{{ $now !== '' ? $now : 'Default' }}</b>{{ $override !== null ? ' (' . __('own theme of this server') . ')' : '' }}.</span>
+    <a href="{{ $siteUrl }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><x-icon name="external" :size="14" /> {{ __('Open the site') }}</a>
+</div>
+
 @foreach ([['global', __('All servers'), $global, null], ['server', __('Only :s', ['s' => $server->displayName()]), $override, $override !== null]] as [$scope, $heading, $value, $hasOverride])
     <section class="card card-pad mb-6 sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -31,8 +37,9 @@
         <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($previews as $name => [$page, $panel, $accent, $text, $label])
                 @php $on = $value !== null && $active($name, $value); @endphp
-                <form method="post" action="{{ route('dashboard.themes.update') }}">@csrf @method('put')
+                <form method="post" action="{{ route('dashboard.themes.update') }}" class="relative">@csrf @method('put')
                     <input type="hidden" name="scope" value="{{ $scope }}"><input type="hidden" name="theme" value="{{ $name }}">
+                    <a href="{{ $siteUrl }}?theme={{ $name }}" target="_blank" rel="noopener" class="absolute bottom-3 right-12 z-10 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-muted hover:text-head" title="{{ __('Preview without saving') }}">{{ __('Preview') }}</a>
                     <button class="group block w-full overflow-hidden rounded-card border-2 text-left transition {{ $on ? 'border-lime' : 'border-line hover:border-muted/50' }}">
                         <div class="p-3" style="background: {{ $page }}">
                             <div class="flex items-center gap-1.5">
@@ -63,5 +70,14 @@
         </div>
     </section>
 @endforeach
+<section class="card mb-6 overflow-hidden">
+    <div class="card-pad flex items-center justify-between pb-3">
+        <h2 class="card-title"><x-icon name="eye" class="text-lime" /> {{ __('Live preview') }} <small class="text-muted">{{ $server->displayName() }}</small></h2>
+        <a href="{{ $siteUrl }}" target="_blank" rel="noopener" class="text-sm text-cyan hover:underline">{{ __('Open the site') }} →</a>
+    </div>
+    <div class="relative h-[520px] overflow-hidden border-t border-line bg-page sm:h-[600px]">
+        <iframe src="{{ $siteUrl }}?v={{ time() }}" title="{{ __('Live preview') }}" loading="lazy" class="absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 border-0"></iframe>
+    </div>
+</section>
 <p class="text-sm text-muted">{{ __('The dashboard has its own light / dark switch in the top bar.') }}</p>
 @endsection

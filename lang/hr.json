@@ -641,5 +641,11 @@
     "Use the global theme": "Koristi globalnu temu",
     "Uses the global theme": "Koristi globalnu temu",
     "Theme saved.": "Tema spremljena.",
-    "The dashboard has its own light / dark switch in the top bar.": "Dashboard ima svoj prekidač svijetla / tamna u gornjoj traci."
+    "The dashboard has its own light / dark switch in the top bar.": "Dashboard ima svoj prekidač svijetla / tamna u gornjoj traci.",
+    ":s now uses the theme": ":s sada koristi temu",
+    "own theme of this server": "vlastita tema ovog servera",
+    "Open the site": "Otvori stranicu",
+    "Preview without saving": "Pregled bez spremanja",
+    "Preview": "Pregled",
+    "Live preview": "Pregled uživo"
 }

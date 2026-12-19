@@ -153,6 +153,11 @@ class Xlr
     private function themeEntry(): array
     {
         $value = trim((string) $this->option('theme', 'Command'));
+        // staff can look at any theme with ?theme=Name (Dashboard > Themes > Preview)
+        $preview = request()->query('theme');
+        if (is_string($preview) && $preview !== '' && auth()->user()?->isStaff()) {
+            $value = $preview;
+        }
         foreach (self::THEMES as $name => $entry) {
             if (strcasecmp($name, $value) === 0) {
                 return $entry;
