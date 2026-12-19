@@ -51,7 +51,7 @@ The current server is chosen in the sidebar (also inactive servers). Mail and an
 
 Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
 
-Site themes (Dashboard > Settings > Themes, for all servers or one server), the themes of the old
+Site themes (Dashboard > Settings > Themes, one theme for the whole site), the themes of the old
 XLRstats: **Command** (default), **Dark** (topographic background, orange), **DefaultDark** (black and gold),
 **10Tr** (black and red), **Default** (light) and **Minimal** (light, black and white).
 

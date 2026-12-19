@@ -18,26 +18,17 @@ class SettingsController extends Controller
     public function themes(\App\Support\Xlr $xlr)
     {
         $global = (string) (\Illuminate\Support\Facades\DB::table('options')->where('name', 'theme')->value('value') ?? 'Command');
-        $override = \Illuminate\Support\Facades\DB::table('server_options')->where('server_id', $xlr->serverId())->where('name', 'theme')->value('value');
 
-        return view('dashboard.themes', ['global' => $global, 'override' => $override]);
+        return view('dashboard.themes', ['global' => $global]);
     }
 
-    public function saveTheme(Request $request, \App\Support\Xlr $xlr)
+    public function saveTheme(Request $request)
     {
-        $data = $request->validate([
-            'theme' => ['nullable', 'in:' . implode(',', array_keys(\App\Support\Xlr::THEMES))],
-            'scope' => ['required', 'in:global,server'],
-        ]);
-        $db = \Illuminate\Support\Facades\DB::table('options');
-        if ($data['scope'] === 'global') {
-            $db->updateOrInsert(['name' => 'theme'], ['group' => 'website', 'value' => (string) ($data['theme'] ?? 'Command'), 'locked' => 0,
-                'description' => '<b>[Command]</b> Site theme: Command, Dark, DefaultDark, 10Tr, Default or Minimal']);
-        } elseif (! filled($data['theme'] ?? null)) {
-            \Illuminate\Support\Facades\DB::table('server_options')->where('server_id', $xlr->serverId())->where('name', 'theme')->delete();
-        } else {
-            \Illuminate\Support\Facades\DB::table('server_options')->updateOrInsert(['server_id' => $xlr->serverId(), 'name' => 'theme'], ['value' => $data['theme']]);
-        }
+        $data = $request->validate(['theme' => ['required', 'in:' . implode(',', array_keys(\App\Support\Xlr::THEMES))]]);
+        // one theme for the whole site: per server themes are removed
+        \Illuminate\Support\Facades\DB::table('options')->updateOrInsert(['name' => 'theme'], ['group' => 'website', 'value' => $data['theme'], 'locked' => 0,
+            'description' => '<b>[Command]</b> Site theme: Command, Dark, DefaultDark, 10Tr, Default or Minimal']);
+        \Illuminate\Support\Facades\DB::table('server_options')->where('name', 'theme')->delete();
         Cache::flush();
 
         return back()->with('status', __('Theme saved.'));

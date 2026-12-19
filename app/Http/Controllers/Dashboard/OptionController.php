@@ -14,7 +14,7 @@ class OptionController extends Controller
     public const SWITCHES = ['hide_banned', 'show_banlist', 'show_bans_only', 'ban_disputable', 'showMIA', 'must_accept_cookies', 'show_donate_button'];
 
     /** Options a server may override. */
-    public const OVERRIDABLE = ['min_connections', 'min_kills', 'max_days', 'hide_banned', 'show_banlist', 'showMIA', 'opponents_count', 'homelink', 'theme'];
+    public const OVERRIDABLE = ['min_connections', 'min_kills', 'max_days', 'hide_banned', 'show_banlist', 'showMIA', 'opponents_count', 'homelink'];
 
     public function index()
     {

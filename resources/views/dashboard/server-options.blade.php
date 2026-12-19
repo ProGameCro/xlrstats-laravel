@@ -17,14 +17,7 @@
                     <td>
                         <form method="post" action="{{ route('dashboard.server-options.store') }}" id="o-{{ $name }}">@csrf
                             <input type="hidden" name="name" value="{{ $name }}">
-                            @if ($name === 'theme')
-                                <select name="value" class="input h-9 w-44 {{ $o ? 'border-lime' : '' }}" aria-label="{{ $name }}">
-                                    <option value="">— {{ __('Global value') }} —</option>
-                                    @foreach (array_keys(Xlr::THEMES) as $t)<option value="{{ $t }}" @selected($o && strcasecmp($t, (string) $o->value) === 0)>{{ $t }}</option>@endforeach
-                                </select>
-                            @else
                                 <input name="value" value="{{ $o->value ?? '' }}" placeholder="{{ $globals[$name] ?? '' }}" class="input h-9 w-44 {{ $o ? 'border-lime' : '' }}" aria-label="{{ $name }}">
-                            @endif
                         </form>
                     </td>
                     <td class="whitespace-nowrap">
