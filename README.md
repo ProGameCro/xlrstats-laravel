@@ -28,7 +28,8 @@ Accounts (existing `users` table, existing passwords keep working):
 - **My account** (`/account`): profile details (clan tag, Steam, …), change password and **link players**: the user types
   `!xlrid TOKEN` in game (B3 XLRstats plugin), the player then shows up on the account page and is linked with one click.
 
-Dashboard (`/dashboard`), laid out like the old XLRstats dashboard (light theme, sidebar, top bar):
+Dashboard (`/dashboard`), laid out like the old XLRstats dashboard (sidebar, top bar; light and dark theme, switched with
+the sun / moon button and remembered in the browser, the system setting decides by default):
 
 | Section | Page | Who |
 | --- | --- | --- |

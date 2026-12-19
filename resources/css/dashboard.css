@@ -29,8 +29,30 @@
     --radius-card: 14px;
 }
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 html {
     color-scheme: light;
+}
+
+/* Dark theme: same tokens, switched with the moon button (remembered in the browser). */
+html[data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #0d1117;
+    --color-panel: #151b24;
+    --color-panel-2: #1b222d;
+    --color-line: #263041;
+    --color-ink: #c9d1dc;
+    --color-muted: #8b95a7;
+    --color-head: #eef1f5;
+    --color-lime: #f5a524;
+    --color-cyan: #5cc8ff;
+    --color-hot: #ff6b6b;
+    --color-ok: #3cc56f;
+    --color-shell: #090c11;
+}
+html[data-theme='dark'] .card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
 @layer components {

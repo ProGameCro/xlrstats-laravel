@@ -32,10 +32,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#2c2f35">
+    <meta name="theme-color" content="#2c2f35" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#090c11" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="noindex">
     <title>{{ $title ?? __('Dashboard') }} — {{ __('Dashboard') }} · {{ config('app.name', 'XLRstats') }}</title>
     <link rel="icon" href="{{ asset('img/logo.png') }}">
+    <script>
+        (() => {
+            let t = null;
+            try { t = localStorage.getItem('dash-theme'); } catch (e) {}
+            if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = t;
+        })();
+    </script>
     @vite(['resources/css/dashboard.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-page font-sans text-ink antialiased">
@@ -55,6 +64,10 @@
             @endif
         </nav>
         <div class="ml-auto flex items-center gap-3 pr-4 sm:pr-6">
+            <button type="button" data-theme-toggle class="grid size-10 place-items-center rounded-lg border border-white/15 text-white/85 hover:bg-white/10" aria-label="{{ __('Dark / light theme') }}" title="{{ __('Dark / light theme') }}">
+                <svg class="hidden dark:block" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                <svg class="dark:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            </button>
             <a href="{{ route('home', ['server' => $server->id]) }}" class="hidden items-center gap-2 rounded-lg border border-white/15 px-3.5 py-2 text-sm font-medium hover:bg-white/10 sm:flex">
                 <x-icon name="external" :size="15" /> {{ __('Visit site') }}
             </a>
@@ -138,6 +151,11 @@
             const toggle = (open) => { side.classList.toggle('-translate-x-full', !open); back.classList.toggle('hidden', !open); };
             document.querySelector('[data-side-toggle]')?.addEventListener('click', () => toggle(side.classList.contains('-translate-x-full')));
             back.addEventListener('click', () => toggle(false));
+            document.querySelector('[data-theme-toggle]').addEventListener('click', () => {
+                const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                document.documentElement.dataset.theme = t;
+                try { localStorage.setItem('dash-theme', t); } catch (e) {}
+            });
             document.querySelectorAll('[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
         })();
     </script>
