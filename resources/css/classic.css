@@ -58,3 +58,56 @@
 body {
     font-feature-settings: normal;
 }
+
+/* phones: tighter carousel gap, server box as icon + name with the buttons below */
+@media (max-width: 767px) {
+    .game-image { margin-bottom: 0; }
+    .game-image .carousel { margin-bottom: 14px; }
+    .server-info .server-name {
+        margin: 0 14px 14px;
+        padding: 14px;
+        border-radius: 12px;
+        text-align: left;
+    }
+    .server-info .server-name > .span12 {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr);
+        grid-template-areas: 'icon title' 'icon slogan' 'btns btns';
+        column-gap: 12px;
+        row-gap: 4px;
+        align-items: center;
+    }
+    .server-info .server-name .server-info-game-icon { grid-area: icon; float: none; margin: 0; }
+    .server-info .server-name .game-icon { width: 56px; height: 56px; padding: 2px; box-sizing: border-box; }
+    .server-info .server-name h1 {
+        grid-area: title;
+        align-self: end;
+        margin: 0;
+        padding: 0;
+        font-size: 22px;
+        line-height: 1.15;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+    .server-info .server-name .slogan { grid-area: slogan; align-self: start; margin: 0; text-align: left; }
+    .server-info .server-name .slogan:empty { display: none; }
+    .server-info .server-name:has(.slogan:empty) h1 { align-self: center; grid-row: 1 / 3; }
+    .server-info .server-name .server-info-buttons {
+        grid-area: btns;
+        float: none;
+        display: flex;
+        gap: 8px;
+        margin: 10px 0 0;
+    }
+    .server-info .server-name .server-info-buttons .btn-group { display: flex; flex: 1 1 0; margin: 0; }
+    .server-info .server-name .server-info-buttons .btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 42px;
+        margin: 0;
+        box-sizing: border-box;
+    }
+}
