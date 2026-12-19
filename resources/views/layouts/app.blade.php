@@ -1,3 +1,6 @@
+@if (Xlr::CLASSIC[$xlr->theme()] ?? false)
+@include('layouts.classic')
+@else
 @php
     $nav = [
         ['home', __('Overview'), 'grid'],
@@ -141,3 +144,4 @@
     </nav>
 </body>
 </html>
+@endif

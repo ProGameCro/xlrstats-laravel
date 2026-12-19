@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         // @num(1234) -> 1,234
         Blade::directive('num', fn ($e) => "<?php echo number_format((float) ($e)); ?>");
         AliasLoader::getInstance()->alias('Xlr', Xlr::class);
+        AliasLoader::getInstance()->alias('Classic', \App\Support\Classic::class);
         Gate::define('dashboard', fn ($user) => $user->isStaff());
         Gate::define('admin', fn ($user) => $user->isSuperAdmin());
         // Mail and anti-bot settings from the dashboard override .env

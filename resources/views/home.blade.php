@@ -1,6 +1,9 @@
 @extends('layouts.app', ['title' => __('Overview')])
 
 @section('content')
+@if ($classic ?? false)
+@include('classic.home')
+@else
 @php
     $online = (int) ($live['OnlinePlayers'] ?? count($onlinePlayers));
     $max = (int) ($live['sv_maxclients'] ?? 0);
@@ -217,4 +220,5 @@
         @endif
     </div>
 </div>
+@endif
 @endsection

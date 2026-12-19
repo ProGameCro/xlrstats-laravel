@@ -1,0 +1,60 @@
+/*
+ * Classic themes (the old XLRstats look, e.g. "Dark" as on xlr.cod4x.org).
+ * The old compiled theme CSS is loaded by the layout into the "legacy" layer:
+ * it wins over Tailwind's base and components, Tailwind utilities still win over it.
+ * No Tailwind preflight: the old Bootstrap base styles stay as they were.
+ */
+@layer theme, base, components, legacy, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './shared.css';
+
+@source '../views/**/*.blade.php';
+/* class names of the old markup that are also Tailwind utilities */
+@source not inline('{container,collapse,table,visible,invisible}');
+
+@theme {
+    --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-display: 'Rajdhani', 'Inter', sans-serif;
+
+    --color-page: #0e1116;
+    --color-panel: #161a21;
+    --color-panel-2: #1d222b;
+    --color-line: #2e3542;
+    --color-ink: #c9d1dc;
+    --color-muted: #8b96a8;
+    --color-head: #e8edf3;
+    --color-lime: #f5a711;
+    --color-cyan: #4fb3ff;
+    --color-hot: #ff5d5d;
+    --color-gold: #f5c84c;
+    --color-silver: #c9d3e0;
+    --color-bronze: #d89a6a;
+    --color-on-lime: #1a1000;
+
+    --radius-card: 10px;
+}
+
+/* new pages inside the classic frame */
+.classic-content {
+    margin: 0 0 20px;
+    color: var(--color-ink);
+}
+.classic-content *, .classic-content *::before, .classic-content *::after {
+    box-sizing: border-box;
+}
+.classic-content img, .classic-content svg {
+    vertical-align: middle;
+}
+.classic-content h1, .classic-content h2, .classic-content h3, .classic-content p, .classic-content ul {
+    margin: 0;
+    line-height: inherit;
+}
+.classic-content ul { padding: 0; list-style: none; }
+.classic-content a:hover { text-decoration: none; }
+.classic-content table { width: 100%; }
+
+/* shared.css base adds tabular digits and heading fonts: keep the old theme's text as it was */
+body {
+    font-feature-settings: normal;
+}

@@ -4,7 +4,7 @@
 @php
     $previews = [
         'Command' => ['#07090d', '#11161f', '#c4f03c', '#d3d9e2', __('Dark with lime, the default')],
-        'Dark' => ['#0e1116', '#161a21', '#f5a711', '#c9d1dc', __('Dark blue, topographic background, orange')],
+        'Dark' => ['#0e1116', '#161a21', '#f5a711', '#c9d1dc', __('The look of xlr.cod4x.org: old layout, topographic background, orange')],
         'DefaultDark' => ['#000000', '#141414', '#c9a227', '#d0d0d0', __('Black and gold')],
         '10Tr' => ['#000000', '#151515', '#e2471b', '#d2d2d2', __('Black and red')],
         'Default' => ['#eef0f3', '#ffffff', '#f29d0a', '#374151', __('Light')],
@@ -53,6 +53,17 @@
             </form>
         @endforeach
     </div>
+</section>
+
+<section class="card card-pad mb-6">
+    <form method="post" action="{{ route('dashboard.themes.update') }}" class="flex flex-wrap items-end gap-3">@csrf @method('put')
+        <label class="min-w-0 flex-1">
+            <span class="mb-1.5 block text-sm font-medium text-head">{{ __('Logo text') }}</span>
+            <input name="logo_text" value="{{ old('logo_text', $logoText) }}" maxlength="40" placeholder="FragSrv|CRO|" class="input w-full">
+            <span class="mt-1.5 block text-xs text-muted">{{ __('Dark theme: the text from the first "|" on is shown in the accent color. Empty: the logo image.') }}</span>
+        </label>
+        <button class="btn btn-lime">{{ __('Save') }}</button>
+    </form>
 </section>
 
 <section class="card mb-6 overflow-hidden">

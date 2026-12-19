@@ -140,6 +140,9 @@ class Xlr
         return $this->game()['maps'][$key] ?? $key;
     }
 
+    /** Themes shown in the old XLRstats layout with their original compiled CSS (public/theme/{slug}/css). */
+    public const CLASSIC = ['dark' => true];
+
     /** Site themes: option value (old XLRstats theme names) => [slug, browser bar color]. */
     public const THEMES = [
         'Command' => ['command', '#07090d'],

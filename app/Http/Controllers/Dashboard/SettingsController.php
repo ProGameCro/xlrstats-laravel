@@ -19,11 +19,21 @@ class SettingsController extends Controller
     {
         $global = (string) (\Illuminate\Support\Facades\DB::table('options')->where('name', 'theme')->value('value') ?? 'Command');
 
-        return view('dashboard.themes', ['global' => $global]);
+        $logoText = (string) (\Illuminate\Support\Facades\DB::table('options')->where('name', 'logo_text')->value('value') ?? '');
+
+        return view('dashboard.themes', ['global' => $global, 'logoText' => $logoText]);
     }
 
     public function saveTheme(Request $request)
     {
+        if ($request->has('logo_text')) {
+            $data = $request->validate(['logo_text' => ['nullable', 'string', 'max:40']]);
+            \Illuminate\Support\Facades\DB::table('options')->updateOrInsert(['name' => 'logo_text'], ['group' => 'website', 'value' => trim((string) $data['logo_text']), 'locked' => 0,
+                'description' => 'Text logo of the Dark theme, the part from the first "|" on is shown in the accent color (empty: logo image)']);
+            Cache::flush();
+
+            return back()->with('status', __('Logo saved.'));
+        }
         $data = $request->validate(['theme' => ['required', 'in:' . implode(',', array_keys(\App\Support\Xlr::THEMES))]]);
         // one theme for the whole site: per server themes are removed
         \Illuminate\Support\Facades\DB::table('options')->updateOrInsert(['name' => 'theme'], ['group' => 'website', 'value' => $data['theme'], 'locked' => 0,

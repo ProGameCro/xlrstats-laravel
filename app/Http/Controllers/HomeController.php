@@ -19,8 +19,12 @@ class HomeController extends Controller
     public function index(Stats $stats, Xlr $xlr)
     {
         $fame = $stats->hallOfFame()['fame'];
+        $classic = Xlr::CLASSIC[$xlr->theme()] ?? false;
 
         return view('home', [
+            'classic' => $classic,
+            'classicLeagues' => $classic ? $stats->leagueTops(10) : [],
+            'efficiency' => $classic ? $stats->mostEfficient() : null,
             'totals' => $stats->totals(),
             'podium' => $stats->topPlayers(3),
             'leagueSizes' => $stats->leagueSizes(),

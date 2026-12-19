@@ -117,6 +117,13 @@ class Stats
         });
     }
 
+    /** Most kills per round (award of the classic home page). */
+    public function mostEfficient(): ?object
+    {
+        return $this->cache('most_efficient', 300, fn () => $this->ranked()->where('s.rounds', '>', 0)
+            ->selectRaw('s.kills / s.rounds as efficiency')->orderByDesc('efficiency')->first());
+    }
+
     public function topPlayers(int $limit = 10): array
     {
         return $this->cache("top_players_$limit", 300, fn () => $this->ranked()->orderByDesc('s.skill')->limit($limit)->get()->all());

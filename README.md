@@ -54,6 +54,9 @@ Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
 Site themes (Dashboard > Settings > Themes, one theme for the whole site), the themes of the old
 XLRstats: **Command** (default), **Dark** (topographic background, orange), **DefaultDark** (black and gold),
 **10Tr** (black and red), **Default** (light) and **Minimal** (light, black and white).
+**Dark** uses the old XLRstats layout and its original compiled CSS (`public/theme/dark`): header with the logo,
+navigation bar, carousel, server box and league tables, exactly as the old site. Its text logo is set in
+Dashboard > Settings > Themes > Logo text (the part from the first `|` on is shown in the accent color).
 
 Languages: English and Croatian (`lang/hr.json`, `lang/hr/validation.php`). The visitor switches with the HR / EN button
 in the top bar (remembered in a cookie); without a choice the browser language decides (hr, bs, sr → Croatian), then
