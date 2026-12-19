@@ -104,3 +104,74 @@
 .pb-safe {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
+
+/* Hit zones: the body fills in when it comes into view, hits land on it (resources/js/app.js) */
+.hz-body .hz {
+    fill-opacity: var(--o);
+}
+.hz-body.hz-wait .hz {
+    fill-opacity: 0.07;
+}
+.hz-body.hz-play .hz-on {
+    animation: hz-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both;
+}
+.hz-body.hz-play .hz-top {
+    animation: hz-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both, hz-pulse 2.4s ease-in-out calc(var(--d) + 1s) infinite;
+}
+.hz-hit {
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.hz-hit.ring {
+    fill: none;
+    stroke-width: 1.4;
+    animation: hz-ring 0.75s ease-out forwards;
+}
+.hz-hit.dot {
+    animation: hz-dot 0.75s ease-out forwards;
+}
+.hz-bar {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--color-muted) 18%, transparent);
+}
+.hz-bar span {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: inherit;
+    background: var(--color-lime);
+}
+[data-hz-list].hz-wait .hz-bar span {
+    width: 0;
+}
+[data-hz-list].hz-play .hz-bar span {
+    animation: hz-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both;
+}
+@keyframes hz-in {
+    0% { fill-opacity: 0.07; }
+    55% { fill-opacity: 1; }
+    100% { fill-opacity: var(--o); }
+}
+@keyframes hz-pulse {
+    0%, 100% { fill-opacity: var(--o); }
+    50% { fill-opacity: 0.55; }
+}
+@keyframes hz-ring {
+    0% { transform: scale(0.4); opacity: 1; }
+    100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes hz-dot {
+    0% { transform: scale(1.6); opacity: 1; }
+    70% { opacity: 0.9; }
+    100% { transform: scale(0.6); opacity: 0; }
+}
+@keyframes hz-grow {
+    from { width: 0; }
+    to { width: var(--w); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hz-body.hz-play .hz, .hz-body.hz-play .hz-top, [data-hz-list].hz-play .hz-bar span { animation: none; }
+}

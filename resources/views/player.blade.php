@@ -153,9 +153,13 @@
                 <figure class="text-center"><x-body :zones="$hitZones" field="deaths" color="#ff5d5d" class="h-52 w-auto sm:h-60" /><figcaption class="mt-1 text-xs text-muted">{{ __('Where :name gets hit', ['name' => $name]) }}</figcaption></figure>
             </div>
             @php $hzKills = max(1, collect($hitZones)->sum('kills')); @endphp
-            <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                @foreach (array_slice($hitZones, 0, 8) as $z)
-                    <li class="flex justify-between gap-2"><span class="truncate text-muted">{{ __(ucwords(str_replace('_', ' ', strtolower($z->name)))) }}</span><span class="tabular-nums text-head">{{ number_format($z->kills / $hzKills * 100, 1) }}%</span></li>
+            <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs" data-hz-list>
+                @foreach (array_slice($hitZones, 0, 8) as $i => $z)
+                    @php $pct = $z->kills / $hzKills * 100; @endphp
+                    <li>
+                        <div class="flex justify-between gap-2"><span class="truncate text-muted">{{ __(ucwords(str_replace('_', ' ', strtolower($z->name)))) }}</span><span class="tabular-nums text-head">{{ number_format($pct, 1) }}%</span></div>
+                        <div class="hz-bar mt-1"><span style="--w: {{ round(min(100, $pct), 1) }}%; --d: {{ 300 + $i * 70 }}ms"></span></div>
+                    </li>
                 @endforeach
             </ul>
         </section>

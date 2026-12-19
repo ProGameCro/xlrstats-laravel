@@ -127,3 +127,66 @@ document.querySelectorAll('[data-tabs]').forEach((tabs) => {
     };
     buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
 });
+
+// Hit zones: fill in when visible, then hits land on the body (more often where the player hits / is hit most).
+{
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ns = 'http://www.w3.org/2000/svg';
+    const watch = (el, on, off) => {
+        if (!('IntersectionObserver' in window)) {
+            on();
+            return;
+        }
+        new IntersectionObserver(([e]) => (e.isIntersecting ? on() : off && off()), { threshold: 0.35 }).observe(el);
+    };
+
+    document.querySelectorAll('[data-hz-list]').forEach((list) => {
+        if (reduce) return;
+        list.classList.add('hz-wait');
+        watch(list, () => {
+            list.classList.remove('hz-wait');
+            list.classList.add('hz-play');
+        });
+    });
+
+    document.querySelectorAll('svg[data-hz]').forEach((svg) => {
+        const zones = [...svg.querySelectorAll('.hz')].filter((z) => Number(z.dataset.w) > 0);
+        const total = zones.reduce((s, z) => s + Number(z.dataset.w), 0);
+        if (reduce || !total) return;
+        const color = svg.dataset.color;
+        let timer = null;
+
+        const shoot = () => {
+            let r = Math.random() * total;
+            const zone = zones.find((z) => (r -= Number(z.dataset.w)) <= 0) || zones[0];
+            const b = zone.getBBox();
+            const x = b.x + b.width * (0.25 + Math.random() * 0.5);
+            const y = b.y + b.height * (0.25 + Math.random() * 0.5);
+            for (const kind of ['ring', 'dot']) {
+                const c = document.createElementNS(ns, 'circle');
+                c.setAttribute('cx', x.toFixed(1));
+                c.setAttribute('cy', y.toFixed(1));
+                c.setAttribute('r', kind === 'ring' ? '3' : '1.6');
+                c.setAttribute('class', 'hz-hit ' + kind);
+                c.style[kind === 'ring' ? 'stroke' : 'fill'] = kind === 'ring' ? color : '#fff';
+                svg.appendChild(c);
+                setTimeout(() => c.remove(), 800);
+            }
+            timer = setTimeout(shoot, 380 + Math.random() * 620);
+        };
+
+        svg.classList.add('hz-wait');
+        watch(
+            svg,
+            () => {
+                svg.classList.remove('hz-wait');
+                svg.classList.add('hz-play');
+                if (!timer) timer = setTimeout(shoot, 1100);
+            },
+            () => {
+                clearTimeout(timer);
+                timer = null;
+            },
+        );
+    });
+}

@@ -40,7 +40,7 @@
     "src": "node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BO1BBOLv.css",
+    "file": "assets/app-D8Vc6HVr.css",
     "name": "app",
     "names": [
       "app.css"
@@ -61,7 +61,7 @@
     ]
   },
   "resources/css/classic.css": {
-    "file": "assets/classic-BtPgNxlp.css",
+    "file": "assets/classic-Czygv-Uk.css",
     "name": "classic",
     "names": [
       "classic.css"
@@ -70,7 +70,7 @@
     "isEntry": true
   },
   "resources/css/dashboard.css": {
-    "file": "assets/dashboard-BHXNy0lN.css",
+    "file": "assets/dashboard-Kmojm7vz.css",
     "name": "dashboard",
     "names": [
       "dashboard.css"
@@ -91,7 +91,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DHIiSf2y.js",
+    "file": "assets/app-BWP3ZGLb.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
