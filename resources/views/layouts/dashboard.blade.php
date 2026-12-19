@@ -13,6 +13,7 @@
         ], fn ($i) => $i[3])),
         __('Settings') => $admin ? [
             ['dashboard.options', __('Options'), 'sliders', true],
+            ['dashboard.themes', __('Themes'), 'layers', true],
             ['dashboard.mail', __('Mail'), 'mail', true],
             ['dashboard.antibot', __('Anti-bot'), 'shield', true],
             ['dashboard.maintenance', __('Maintenance'), 'wrench', true],

@@ -67,6 +67,8 @@ Route::middleware('server')->group(function () {
 
             Route::get('/options', [Dashboard\OptionController::class, 'index'])->name('options');
             Route::put('/options', [Dashboard\OptionController::class, 'update'])->name('options.update');
+            Route::get('/themes', [Dashboard\SettingsController::class, 'themes'])->name('themes');
+            Route::put('/themes', [Dashboard\SettingsController::class, 'saveTheme'])->name('themes.update');
             Route::get('/mail', [Dashboard\SettingsController::class, 'mail'])->name('mail');
             Route::put('/mail', [Dashboard\SettingsController::class, 'saveMail'])->middleware('throttle:10,1')->name('mail.update');
             Route::get('/antibot', [Dashboard\SettingsController::class, 'antibot'])->name('antibot');

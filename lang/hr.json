@@ -627,5 +627,19 @@
     "Free for All": "Svi protiv svih",
     "Capture the Flag": "Capture the Flag",
     "Site": "Stranica",
-    "Dark / light theme": "Tamna / svijetla tema"
+    "Dark / light theme": "Tamna / svijetla tema",
+    "Themes": "Teme",
+    "The look of the public site": "Izgled javne stranice",
+    "Dark with lime, the default": "Tamna s limeta bojom, zadana",
+    "Dark blue, topographic background, orange": "Tamnoplava, topografska pozadina, narančasta",
+    "Black and gold": "Crna i zlatna",
+    "Black and red": "Crna i crvena",
+    "Light": "Svijetla",
+    "Light, black and white": "Svijetla, crno-bijela",
+    "All servers": "Svi serveri",
+    "Only :s": "Samo :s",
+    "Use the global theme": "Koristi globalnu temu",
+    "Uses the global theme": "Koristi globalnu temu",
+    "Theme saved.": "Tema spremljena.",
+    "The dashboard has its own light / dark switch in the top bar.": "Dashboard ima svoj prekidač svijetla / tamna u gornjoj traci."
 }

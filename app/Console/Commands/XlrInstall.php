@@ -181,6 +181,7 @@ class XlrInstall extends Command
             ['website', 'show_bans_only', '0', '<b>[No]</b> Show bans only (or also penalties and kicks)'],
             ['server', 'showMIA', '1', '<b>[Yes]</b> Show M.I.A. playerblock'],
             ['server', 'opponents_count', '15', '<b>[15]</b> How many opponents to show on the player pages'],
+            ['website', 'theme', 'Command', '<b>[Command]</b> Site theme: Command, Dark, DefaultDark, 10Tr, Default or Minimal'],
             ['website', 'homelink', 'https://' . $host . '/', 'URL to your main community site'],
             ['website', 'tos_organisation', $host, 'Terms Of Service: your clan-, community- or organisation name'],
             ['website', 'tos_country', 'Croatia', 'Terms Of Service: your country'],
