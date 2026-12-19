@@ -140,8 +140,19 @@
                                 <li @class(['active' => $on('penalties')])><a href="{{ route('penalties') }}"><i class="icon-legal"></i> {{ $xlr->option('show_bans_only') ? __('BANLIST') : __('PENALTIES') }}</a></li>
                             @endif
                         </ul>
+                        @php $locales = \App\Http\Middleware\SetLocale::LOCALES; $loc = app()->getLocale(); @endphp
+                        <ul class="nav pull-right">
+                            <li class="divider-vertical"></li>
+                            <li class="dropdown">
+                                <a href="#" class="dropdown-toggle" data-toggle="dropdown"><i class="icon-globe"></i> {{ strtoupper($loc) }} <b class="caret"></b></a>
+                                <ul class="dropdown-menu">
+                                    <li class="nav-header">{{ __('Language') }}</li>
+                                    @foreach ($locales as $code => $label)
+                                        <li @class(['active' => $code === $loc])><a href="{{ route('locale', $code) }}" hreflang="{{ $code }}" rel="nofollow">{{ $label }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         @if ($servers->count() > 1)
-                            <ul class="nav pull-right">
                                 <li class="divider-vertical"></li>
                                 <li class="dropdown">
                                     <a href="#" class="dropdown-toggle" data-toggle="dropdown"><i class="icon-hdd"></i> {{ __('SERVERS') }} <b class="caret"></b></a>
@@ -152,8 +163,8 @@
                                         @endforeach
                                     </ul>
                                 </li>
-                            </ul>
                         @endif
+                        </ul>
                         <form action="{{ route('players.search') }}" method="get" class="navbar-search pull-right" role="search">
                             <i class="icon-search navbar-search-icon"></i><input name="q" value="{{ request('q') }}" class="search-query span2" placeholder="{{ __('Search player...') }}" autocomplete="off" type="text">
                         </form>

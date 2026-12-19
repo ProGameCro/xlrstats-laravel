@@ -107,7 +107,7 @@
     <div class="span3">
         <div class="server-info-box">
             <h5>{{ __('TOTAL COMPETING PLAYERS') }}</h5>
-            <div class="server-info-value">{{ $fmt($totals['ranked']) }}</div>
+            <div class="server-info-value">{{ $fmt($totals['players']) }}</div>
             <i class="icon-2x icon-user"></i>
         </div>
     </div>
