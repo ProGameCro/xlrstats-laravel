@@ -1,65 +1,58 @@
-@extends('layouts.app', ['title' => __('Options')])
+@extends('layouts.dashboard', ['title' => __('Options'), 'subtitle' => __('Global options for all servers')])
 
 @section('content')
-@include('dashboard._nav', ['heading' => __('Options')])
-@php $switches = \App\Http\Controllers\Dashboard\OptionController::SWITCHES; @endphp
+@php
+    $switches = \App\Http\Controllers\Dashboard\OptionController::SWITCHES;
+    $tabs = ['server' => __('XLRstats Options'), 'website' => __('Website Options'), 'tables' => __('Database Tables')];
+    $grouped = $options->groupBy(fn ($o) => isset($tabs[$o->group]) ? $o->group : 'website');
+@endphp
+<div class="callout">{{ __('Locked options can not be changed: untick "locked" to edit them. A server can override some options under Server Options.') }}</div>
 
-<div class="grid gap-4 lg:grid-cols-12">
-    <form method="post" action="{{ route('dashboard.options.update') }}" class="card card-pad space-y-5 lg:col-span-7">
-        @csrf @method('put')
-        <h2 class="card-title"><x-icon name="grid" class="text-lime" /> {{ __('Global options') }}</h2>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-            @foreach ($options->filter(fn ($o) => in_array($o->name, $switches, true)) as $o)
-                <x-toggle :name="'options[' . $o->name . ']'" :label="$o->name" :checked="$o->value === '1'" :hint="$o->description" @class(['opacity-50 pointer-events-none' => $o->locked]) />
-            @endforeach
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-            @foreach ($options->filter(fn ($o) => ! in_array($o->name, $switches, true) && ! str_starts_with($o->name, 'table_')) as $o)
-                <x-field :name="'options[' . $o->name . ']'" :label="$o->name" :value="$o->value" :hint="$o->locked ? __('locked') : $o->description" :disabled="(bool) $o->locked" />
-            @endforeach
-        </div>
-
-        <details class="rounded-xl border border-line p-4">
-            <summary class="cursor-pointer text-sm text-head">{{ __('Table names') }}</summary>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                @foreach ($options->filter(fn ($o) => str_starts_with($o->name, 'table_')) as $o)
-                    <x-field :name="'options[' . $o->name . ']'" :label="$o->name" :value="$o->value" />
-                @endforeach
-            </div>
-        </details>
-
-        <button class="btn btn-lime">{{ __('Save options') }}</button>
-    </form>
-
-    <section class="card card-pad space-y-4 lg:col-span-5">
-        <h2 class="card-title"><x-icon name="activity" class="text-cyan" /> {{ __('Server overrides') }}</h2>
-        <p class="text-xs text-muted">{{ __('A server option replaces the global value on that server only.') }}</p>
-        @foreach ($servers as $s)
-            <div class="rounded-xl border border-line p-3">
-                <div class="truncate text-sm font-semibold text-head">{{ $s->displayName() }}</div>
-                <ul class="mt-2 space-y-1 text-sm">
-                    @forelse ($serverOptions[$s->id] ?? [] as $so)
-                        <li class="flex items-center justify-between gap-2">
-                            <span><span class="text-muted">{{ $so->name }}</span> = <span class="text-head">{{ $so->value }}</span></span>
-                            <form method="post" action="{{ route('dashboard.server-options.destroy', $so->id) }}">@csrf @method('delete')<button class="text-xs text-muted hover:text-hot">{{ __('Remove') }}</button></form>
-                        </li>
-                    @empty
-                        <li class="text-xs text-muted">{{ __('Uses the global options.') }}</li>
-                    @endforelse
-                </ul>
-                <form method="post" action="{{ route('dashboard.server-options.store') }}" class="mt-3 flex flex-wrap gap-2">
-                    @csrf
-                    <input type="hidden" name="server_id" value="{{ $s->id }}">
-                    <select name="name" class="h-9 rounded-lg border border-line bg-page px-2 text-sm text-head" aria-label="{{ __('Option') }}">
-                        @foreach (\App\Http\Controllers\Dashboard\OptionController::OVERRIDABLE as $name)<option>{{ $name }}</option>@endforeach
-                    </select>
-                    <input name="value" class="h-9 w-24 flex-1 rounded-lg border border-line bg-page px-2 text-sm text-head" placeholder="{{ __('value') }}" aria-label="{{ __('Value') }}">
-                    <button class="btn btn-ghost h-9 py-0">{{ __('Set') }}</button>
-                </form>
-            </div>
+<form method="post" action="{{ route('dashboard.options.update') }}" class="mt-6" data-tabs>
+    @csrf @method('put')
+    <div class="mb-4 flex flex-wrap gap-2" role="tablist">
+        @foreach ($tabs as $key => $label)
+            <button type="button" class="pill {{ $loop->first ? 'on' : '' }}" data-tab="{{ $key }}" role="tab">{{ $label }}</button>
         @endforeach
-    </section>
-</div>
+    </div>
+    @foreach ($tabs as $key => $label)
+        <section class="card {{ $loop->first ? '' : 'hidden' }}" data-panel="{{ $key }}">
+            <div class="scroll-x">
+                <table class="table-x">
+                    <thead><tr><th>{{ __('Description') }}</th><th>{{ __('Value') }}</th><th class="num">{{ __('Locked') }}</th></tr></thead>
+                    <tbody>
+                    @foreach ($grouped[$key] ?? [] as $o)
+                        <tr>
+                            <td class="max-w-[420px]">
+                                <div class="font-mono text-[13px] font-semibold text-head">{{ $o->name }}</div>
+                                <div class="mt-0.5 text-[13px] text-muted [&_b]:mr-1 [&_b]:rounded [&_b]:bg-panel-2 [&_b]:px-1.5 [&_b]:py-0.5 [&_b]:font-semibold [&_b]:text-ink">{!! strip_tags((string) $o->description, '<b>') !!}</div>
+                            </td>
+                            <td class="min-w-[220px]">
+                                @if (in_array($o->name, $switches, true))
+                                    <label class="check"><input type="hidden" name="options[{{ $o->name }}]" value="0"><input type="checkbox" name="options[{{ $o->name }}]" value="1" @checked($o->value === '1') @disabled($o->locked) data-lockable> {{ __('Yes') }}</label>
+                                @else
+                                    <input name="options[{{ $o->name }}]" value="{{ $o->value }}" @disabled($o->locked) data-lockable class="input h-10 disabled:bg-panel-2 disabled:text-muted" aria-label="{{ $o->name }}">
+                                @endif
+                            </td>
+                            <td class="num"><label class="check justify-end"><input type="checkbox" name="locked[{{ $o->name }}]" value="1" @checked($o->locked) data-lock aria-label="{{ __('Locked') }}"></label></td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endforeach
+    <div class="mt-4"><button class="btn btn-lime">{{ __('Save options') }}</button></div>
+</form>
+<script>
+    document.querySelectorAll('[data-tabs]').forEach((root) => {
+        root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+            root.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+            root.querySelectorAll('[data-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
+        }));
+        root.querySelectorAll('[data-lock]').forEach((l) => l.addEventListener('change', () => {
+            l.closest('tr').querySelectorAll('[data-lockable]').forEach((i) => { i.disabled = l.checked; });
+        }));
+    });
+</script>
 @endsection

@@ -28,15 +28,25 @@ Accounts (existing `users` table, existing passwords keep working):
 - **My account** (`/account`): profile details (clan tag, Steam, …), change password and **link players**: the user types
   `!xlrid TOKEN` in game (B3 XLRstats plugin), the player then shows up on the account page and is linked with one click.
 
-Dashboard (`/dashboard`):
+Dashboard (`/dashboard`), laid out like the old XLRstats dashboard (light theme, sidebar, top bar):
 
-| Section | Who |
-| --- | --- |
-| Overview: counts, newest users, mail and Turnstile status, test mail, clear cache | Super Admin (Admins see the overview) |
-| Players: search, hide from the stats, fixed display name; player detail with names, IP addresses, other players on the same IPs, all penalties and linked accounts | Super Admin, Admin |
-| Servers: add, edit, delete, test the B3 database connection | Super Admin |
-| Options: global options and per server overrides | Super Admin |
-| Users: search, edit e-mail, group, active, confirmed; unlink players; delete | Super Admin |
+| Section | Page | Who |
+| --- | --- | --- |
+| Manage | Overview: counts, servers, status of mail / anti-bot / VPN check, newest users | Super Admin, Admin |
+| Manage | Servers: list with search, add, edit, delete, test the B3 database connection | Super Admin |
+| Manage | Users: list with role, confirmed and active, add, edit (e-mail, password, role), unlink players, delete | Super Admin |
+| Manage | Server Groups: add, rename, delete (servers move to the default group) | Super Admin |
+| Settings | Options: XLRstats / Website / Database tables tabs, lock and unlock options | Super Admin |
+| Settings | Mail: Brevo API, SMTP or log; sender; send a test mail. Overrides `.env`, secrets stored encrypted | Super Admin |
+| Settings | Anti-bot: Cloudflare Turnstile keys and forms; e-mail rules (disposable and free webmail lists, own block / allow lists); VPN / proxy check via proxycheck.io | Super Admin |
+| Settings | Maintenance: clear cache, run the health check, system info | Super Admin |
+| Current server | Server Home: status variables from the B3 status plugin, totals | Super Admin, Admin |
+| Current server | Server Settings, Server Options (per server overrides of global options) | Super Admin |
+| Current server | Players: search, hide from the stats, fixed display name; player detail with names, IP addresses, other players on the same IPs, all penalties and linked accounts | Super Admin, Admin |
+| Current server | Player Soldiers: accounts linked to players, link and unlink by hand | Super Admin, Admin |
+
+The current server is chosen in the sidebar (also inactive servers). Mail and anti-bot settings are stored in the
+`options` table (groups `mail` and `antibot`) and override `.env` on every web request.
 
 Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
 

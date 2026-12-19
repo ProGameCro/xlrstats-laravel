@@ -44,21 +44,36 @@ Route::middleware('server')->group(function () {
 
     Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'can:dashboard'])->group(function () {
         Route::get('/', [Dashboard\DashboardController::class, 'index'])->name('index');
+        Route::get('/server', [Dashboard\ServerPageController::class, 'home'])->name('server');
         Route::get('/players', [Dashboard\PlayerController::class, 'index'])->name('players');
         Route::get('/players/{player}', [Dashboard\PlayerController::class, 'show'])->whereNumber('player')->name('players.show');
         Route::put('/players/{player}', [Dashboard\PlayerController::class, 'update'])->whereNumber('player')->name('players.update');
+        Route::get('/soldiers', [Dashboard\ServerPageController::class, 'soldiers'])->name('soldiers');
+        Route::post('/soldiers', [Dashboard\ServerPageController::class, 'storeSoldier'])->name('soldiers.store');
+        Route::delete('/soldiers/{id}', [Dashboard\ServerPageController::class, 'destroySoldier'])->whereNumber('id')->name('soldiers.destroy');
 
         Route::middleware('can:admin')->group(function () {
-            Route::post('/cache/clear', [Dashboard\DashboardController::class, 'clearCache'])->name('cache.clear');
-            Route::post('/mail/test', [Dashboard\DashboardController::class, 'testMail'])->middleware('throttle:3,1')->name('mail.test');
             Route::resource('servers', Dashboard\ServerController::class)->except('show')->parameters(['servers' => 'gameserver']);
             Route::post('/servers/{gameserver}/test', [Dashboard\ServerController::class, 'test'])->name('servers.test');
-            Route::get('/options', [Dashboard\OptionController::class, 'index'])->name('options');
-            Route::put('/options', [Dashboard\OptionController::class, 'update'])->name('options.update');
+            Route::get('/server-options', [Dashboard\ServerPageController::class, 'options'])->name('server-options');
             Route::post('/server-options', [Dashboard\OptionController::class, 'storeServerOption'])->name('server-options.store');
             Route::delete('/server-options/{id}', [Dashboard\OptionController::class, 'destroyServerOption'])->whereNumber('id')->name('server-options.destroy');
-            Route::resource('users', Dashboard\UserController::class)->only(['index', 'edit', 'update', 'destroy']);
+            Route::resource('users', Dashboard\UserController::class)->except('show');
             Route::delete('/users/{user}/soldiers/{soldier}', [Dashboard\UserController::class, 'unlinkSoldier'])->whereNumber('soldier')->name('users.soldiers.destroy');
+            Route::get('/groups', [Dashboard\ServerGroupController::class, 'index'])->name('groups.index');
+            Route::post('/groups', [Dashboard\ServerGroupController::class, 'store'])->name('groups.store');
+            Route::put('/groups/{id}', [Dashboard\ServerGroupController::class, 'update'])->whereNumber('id')->name('groups.update');
+            Route::delete('/groups/{id}', [Dashboard\ServerGroupController::class, 'destroy'])->whereNumber('id')->name('groups.destroy');
+
+            Route::get('/options', [Dashboard\OptionController::class, 'index'])->name('options');
+            Route::put('/options', [Dashboard\OptionController::class, 'update'])->name('options.update');
+            Route::get('/mail', [Dashboard\SettingsController::class, 'mail'])->name('mail');
+            Route::put('/mail', [Dashboard\SettingsController::class, 'saveMail'])->middleware('throttle:10,1')->name('mail.update');
+            Route::get('/antibot', [Dashboard\SettingsController::class, 'antibot'])->name('antibot');
+            Route::put('/antibot', [Dashboard\SettingsController::class, 'saveAntibot'])->name('antibot.update');
+            Route::get('/maintenance', [Dashboard\SettingsController::class, 'maintenance'])->name('maintenance');
+            Route::post('/maintenance/cache', [Dashboard\SettingsController::class, 'clearCache'])->name('cache.clear');
+            Route::post('/maintenance/check', [Dashboard\SettingsController::class, 'check'])->middleware('throttle:4,1')->name('check');
         });
     });
 });

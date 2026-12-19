@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import './shared.css';
+
+@source '../views/**/*.blade.php';
+
+/* Dashboard: light theme with the same token names as the site, so shared components fit both. */
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-page: #f2f3f6;
+    --color-panel: #ffffff;
+    --color-panel-2: #f8f9fb;
+    --color-line: #e4e7ec;
+    --color-ink: #374151;
+    --color-muted: #6b7280;
+    --color-head: #111827;
+    --color-lime: #f5a00b;
+    --color-cyan: #0b7fc2;
+    --color-hot: #e5484d;
+    --color-ok: #22a94f;
+    --color-gold: #d99a06;
+    --color-silver: #9aa4b2;
+    --color-bronze: #c27a45;
+    --color-shell: #2c2f35;
+
+    --radius-card: 14px;
+}
+
+html {
+    color-scheme: light;
+}
+
+@layer components {
+    .card {
+        @apply shadow-[0_1px_2px_rgba(16,24,40,.04),0_4px_14px_rgba(16,24,40,.04)];
+    }
+    .btn-lime {
+        @apply bg-gradient-to-b from-[#f9b62a] to-[#f09a07] text-[#1f1300] shadow-[0_4px_14px_rgba(245,160,11,.35)] hover:brightness-105;
+    }
+    .btn-ghost {
+        @apply bg-panel;
+    }
+    .btn-ok {
+        @apply bg-ok text-white shadow-[0_3px_10px_rgba(34,169,79,.3)] hover:brightness-110;
+    }
+    .btn-sm {
+        @apply rounded-lg px-3 py-1.5 text-[13px];
+    }
+    .table-x tbody tr:hover {
+        @apply bg-panel-2;
+    }
+    .table-x th {
+        @apply bg-panel-2;
+    }
+    .pill.on {
+        @apply border-lime bg-lime text-[#1f1300];
+    }
+
+    /* Sidebar */
+    .side-head {
+        @apply px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+    }
+    .side-link {
+        @apply relative flex items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-[15px] font-medium text-head transition hover:bg-panel-2;
+    }
+    .side-link svg {
+        @apply text-muted;
+    }
+    .side-link.on {
+        @apply border-lime/40 bg-lime/10;
+    }
+    .side-link.on svg {
+        @apply text-lime;
+    }
+    .side-link.on::before {
+        content: '';
+        @apply absolute -left-3.5 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-lime;
+    }
+
+    /* Page header and callout */
+    .page-title {
+        @apply font-display text-[28px] font-bold tracking-tight text-head sm:text-[32px];
+    }
+    .page-rule {
+        @apply mt-4 h-[3px] w-11 rounded-full bg-gradient-to-r from-lime to-transparent;
+    }
+    .callout {
+        @apply relative overflow-hidden rounded-card border border-line border-l-4 border-l-lime bg-gradient-to-r from-lime/[0.08] via-panel to-panel px-5 py-4 text-[15px] text-head shadow-sm;
+    }
+
+    /* Table action buttons */
+    .act {
+        @apply inline-grid size-8 place-items-center rounded-lg border transition;
+    }
+    .act-view {
+        @apply border-ok/40 bg-ok/10 text-ok hover:bg-ok/20;
+    }
+    .act-edit {
+        @apply border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20;
+    }
+    .act-more {
+        @apply border-line bg-panel-2 text-muted hover:text-head;
+    }
+    .act-del {
+        @apply border-hot/40 bg-hot/5 text-hot hover:bg-hot/15;
+    }
+    .dot {
+        @apply inline-block size-2.5 rounded-full;
+    }
+
+    /* Forms laid out like the old dashboard: label left, field right */
+    .form-row {
+        @apply grid gap-1.5 py-3 sm:grid-cols-[180px_1fr] sm:gap-6;
+    }
+    .form-row > label,
+    .form-row > .form-label {
+        @apply text-sm font-semibold text-head sm:pt-2.5 sm:text-right;
+    }
+    .form-section {
+        @apply mt-2 border-b border-line pb-3 pt-4 font-display text-lg font-semibold text-head first:mt-0;
+    }
+    .input {
+        @apply h-11 w-full max-w-md rounded-xl border border-line bg-panel px-3.5 text-sm text-head placeholder:text-muted/70 focus:border-lime focus:outline-none focus:ring-4 focus:ring-lime/15;
+    }
+    textarea.input {
+        @apply h-auto py-2.5;
+    }
+    .hint {
+        @apply mt-1.5 text-[13px] text-muted;
+    }
+    .check {
+        @apply flex cursor-pointer items-center gap-2.5 text-sm text-head;
+    }
+    .check input {
+        @apply size-[18px] rounded accent-[#f5a00b];
+    }
+}

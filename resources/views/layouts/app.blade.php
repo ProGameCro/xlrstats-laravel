@@ -115,6 +115,7 @@
                     </details>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-ghost shrink-0 px-3" aria-label="{{ __('Log in') }}"><x-icon name="user" :size="16" /><span class="hidden sm:inline">{{ __('Log in') }}</span></a>
+                    @if (config('xlrstats.registration', true))<a href="{{ route('register') }}" class="btn hidden shrink-0 border border-white/80 bg-white/90 px-3 text-page hover:bg-white md:inline-flex">{{ __('Register') }}</a>@endif
                 @endauth
             </div>
         </header>

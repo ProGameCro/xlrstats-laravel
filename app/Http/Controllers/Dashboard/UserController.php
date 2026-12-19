@@ -20,6 +20,44 @@ class UserController extends Controller
         return view('dashboard.users.index', ['users' => $users, 'q' => $q, 'groups' => DB::table('groups')->pluck('name', 'id')]);
     }
 
+    public function create()
+    {
+        return view('dashboard.users.edit', ['u' => (new User())->forceFill(['group_id' => User::GROUP_USER, 'active' => 1, 'email_verified' => 1]), 'groups' => DB::table('groups')->orderBy('id')->pluck('name', 'id'), 'soldiers' => collect()]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'username' => ['required', 'string', 'min:3', 'max:32', 'regex:/^[A-Za-z0-9_\-.]+$/', 'unique:users,username'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(8)],
+            'group_id' => ['required', 'integer', 'exists:groups,id'],
+        ]);
+        $slug = \Illuminate\Support\Str::slug($data['username']) ?: 'user';
+        $base = $slug;
+        for ($i = 2; User::where('slug', $slug)->exists(); $i++) {
+            $slug = $base . '-' . $i;
+        }
+        $user = new User();
+        $user->forceFill([
+            'username' => $data['username'],
+            'slug' => $slug,
+            'email' => mb_strtolower($data['email']),
+            'password' => \Illuminate\Support\Facades\Hash::make($data['password']),
+            'group_id' => $data['group_id'],
+            'tos' => 1,
+            'active' => (int) $request->boolean('active'),
+            'email_verified' => (int) $request->boolean('email_verified'),
+            'is_admin' => (int) $data['group_id'] === 1 ? 1 : 0,
+            'role' => (int) $data['group_id'] === 1 ? 'admin' : 'registered',
+        ])->save();
+        if (DB::table('server_groups')->where('id', 1)->exists()) {
+            DB::table('server_groups_users')->insert(['server_group_id' => 1, 'user_id' => $user->id]);
+        }
+
+        return redirect()->route('dashboard.users.index')->with('status', __('User :name added.', ['name' => $user->username]));
+    }
+
     public function edit(User $user)
     {
         return view('dashboard.users.edit', ['u' => $user, 'groups' => DB::table('groups')->orderBy('id')->pluck('name', 'id'), 'soldiers' => $user->soldiers()->get()]);
@@ -30,7 +68,13 @@ class UserController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'group_id' => ['required', 'integer', 'exists:groups,id'],
+            'password' => ['nullable', 'string', \Illuminate\Validation\Rules\Password::min(8)],
         ]);
+        if (filled($data['password'] ?? null)) {
+            $data['password'] = \Illuminate\Support\Facades\Hash::make($data['password']);
+        } else {
+            unset($data['password']);
+        }
         // nobody can lock themselves out of the dashboard
         if ($user->id === $request->user()->id) {
             $data['group_id'] = $user->group_id;

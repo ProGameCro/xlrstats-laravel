@@ -18,19 +18,19 @@ class HomeController extends Controller
 
     public function index(Stats $stats, Xlr $xlr)
     {
-        $tops = $stats->topPlayers(10);
+        $fame = $stats->hallOfFame()['fame'];
 
         return view('home', [
             'totals' => $stats->totals(),
-            'podium' => array_slice($tops, 0, 3),
-            'top' => $tops,
+            'podium' => $stats->topPlayers(3),
             'leagueSizes' => $stats->leagueSizes(),
-            'leagueTops' => $stats->leagueTops(3),
-            'weapons' => array_slice($stats->weapons(), 0, 6),
-            'maps' => array_slice($stats->maps(), 0, 6),
-            'lastSeen' => $stats->lastSeen(8),
-            'mia' => $xlr->option('showMIA') ? $stats->missingInAction(8) : [],
-            'week' => $stats->periodLeaders('week', 5),
+            'leagueTops' => $stats->leagueTops(5),
+            'weapons' => array_slice($stats->weapons(), 0, 5),
+            'favMap' => collect($stats->maps())->sortByDesc('rounds')->first(),
+            'onlinePlayers' => array_values(array_filter($stats->onlinePlayers(), fn ($o) => empty($o['hide']))),
+            'lastSeen' => $stats->lastSeen(5),
+            'mia' => $xlr->option('showMIA') ? $stats->missingInAction(5) : [],
+            'awards' => array_intersect_key($fame, array_flip(['skill', 'kills', 'ratio', 'winstreak', 'rounds', 'headshots', 'assists'])),
         ]);
     }
 }

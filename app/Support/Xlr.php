@@ -140,6 +140,20 @@ class Xlr
         return $this->game()['maps'][$key] ?? $key;
     }
 
+    /** "tdm" -> "Team Deathmatch" (game types of CoD and Urban Terror). */
+    public function gameTypeName(?string $type): string
+    {
+        $names = [
+            'dm' => 'Deathmatch', 'tdm' => 'Team Deathmatch', 'war' => 'Team Deathmatch', 'sd' => 'Search & Destroy',
+            'dom' => 'Domination', 'koth' => 'Headquarters', 'hq' => 'Headquarters', 'sab' => 'Sabotage', 'ctf' => 'Capture the Flag',
+            'ffa' => 'Free for All', 'lms' => 'Last Man Standing', 'ts' => 'Team Survivor', 'ftl' => 'Follow the Leader',
+            'cah' => 'Capture and Hold', 'bomb' => 'Bomb mode', 'jump' => 'Jump mode', 'gun' => 'Gun Game', 'freeze' => 'Freeze Tag',
+        ];
+        $type = strtolower(trim((string) $type));
+
+        return $type === '' ? '' : __($names[$type] ?? strtoupper($type));
+    }
+
     public function teamName($team): string
     {
         $teams = $this->game()['teams'] ?? [];

@@ -71,11 +71,6 @@ class PlayerController extends Controller
 
     private function server(Request $request, Xlr $xlr)
     {
-        $id = (int) $request->input('server', $xlr->serverId());
-        $server = $xlr->servers()->firstWhere('id', $id);
-        abort_if($server === null, 404);
-        $xlr->setServer($server);
-
-        return $server;
+        return $xlr->server(); // chosen in the dashboard sidebar (?server=)
     }
 }

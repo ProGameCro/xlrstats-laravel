@@ -2,230 +2,219 @@
 
 @section('content')
 @php
-    $online = (int) ($live['OnlinePlayers'] ?? 0);
+    $online = (int) ($live['OnlinePlayers'] ?? count($onlinePlayers));
     $max = (int) ($live['sv_maxclients'] ?? 0);
     $leagues = config('xlrstats.leagues');
-    $skillLeagues = array_filter($leagues, fn ($l) => $l['field'] === 'League.skill');
-    $maxWeaponKills = max(1, (int) ($weapons[0]->kills ?? 1));
-    $maxMapRounds = max(1, (int) collect($maps)->max('rounds'));
+    $shownLeagues = collect($leagues)->filter(fn ($l, $id) => count($leagueTops[$id] ?? []) > 0)->take(4);
+    $totalKills = max(1, (int) $totals['kills']);
     $medal = ['text-gold', 'text-silver', 'text-bronze'];
+    $chip = ['border-gold/50 bg-gold/10 text-gold', 'border-silver/50 bg-silver/10 text-silver', 'border-bronze/50 bg-bronze/10 text-bronze'];
+    $kd = fn ($p) => number_format($p->deaths ? $p->kills / $p->deaths : $p->kills, 2);
+    $avatar = fn () => '<span class="grid size-full place-items-center rounded-full bg-panel-2 text-muted"><svg width="55%" height="55%" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="5"/><path d="M3 22a9 9 0 0 1 18 0z"/></svg></span>';
 @endphp
 
+{{-- Heading --}}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+        <h1 class="truncate font-display text-2xl font-bold tracking-tight text-head sm:text-3xl">{{ $server->displayName() }}</h1>
+        @if ($server->slogan)<p class="mt-1 text-sm text-muted">{{ Str::limit(Xlr::stripColors($server->slogan), 120) }}</p>@endif
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ route('leagues') }}" class="btn btn-ghost"><x-icon name="trophy" :size="15" /> {{ __('All leagues') }}</a>
+        @if ($xlr->option('show_donate_button'))
+            <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=M7PRA47W8LZ66" class="btn bg-[#2fa84f] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110" rel="noopener" target="_blank">{{ __('Donate!') }}</a>
+        @endif
+    </div>
+</div>
+
 <div class="grid gap-4 lg:grid-cols-12">
-    {{-- Live server --}}
-    <section class="card relative overflow-hidden lg:col-span-6">
-        <div class="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-lime/10 blur-3xl"></div>
-        <div class="card-pad relative flex h-full flex-col">
-            <div class="flex items-center gap-2">
-                <span class="live-dot {{ $online > 0 ? 'on' : '' }}"></span>
-                <span class="kicker">{{ $live ? __('Live server') : __('Server') }}</span>
-                @if (!empty($live['Type']))
-                    <span class="ml-auto rounded-md border border-line px-2 py-0.5 text-[11px] uppercase text-muted">{{ $live['Type'] }}</span>
+    {{-- Live server + on the server --}}
+    <section class="card grid overflow-hidden md:grid-cols-2 lg:col-span-8">
+        <div class="relative flex min-h-[280px] flex-col overflow-hidden bg-gradient-to-br from-lime/[0.07] via-transparent to-transparent p-5 sm:p-6">
+            <svg class="pointer-events-none absolute inset-0 size-full text-lime/[0.07]" viewBox="0 0 600 320" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                <path d="M-20 260C80 200 140 300 240 240S420 140 620 210"/><path d="M-20 230C90 170 150 270 250 210S430 110 620 180"/>
+                <path d="M-20 200C100 140 160 240 260 180S440 80 620 150"/><path d="M-20 170C110 110 170 210 270 150S450 50 620 120"/>
+                <path d="M-20 290C70 230 130 320 230 270S410 170 620 240"/><circle cx="470" cy="90" r="30"/><circle cx="470" cy="90" r="55"/><circle cx="470" cy="90" r="80"/>
+            </svg>
+            <div class="relative">
+                <span class="inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-lime">
+                    <span class="live-dot {{ $online > 0 ? 'on' : '' }}"></span>{{ $live ? __('Live') . ' · ' . $online . '/' . $max . ' ' . __('players') : __('Offline') }}
+                </span>
+                @if ($live)
+                    <div class="mt-4 truncate font-display text-4xl font-bold tracking-tight text-head sm:text-5xl">{{ $live['Map'] ?? '–' }}</div>
+                    <div class="mt-2 text-sm text-muted">{{ collect([$xlr->gameTypeName($live['Type'] ?? ''), isset($live['Rounds']) ? __('round :n', ['n' => $live['Rounds']]) : null, $connect['address'] ?? null])->filter()->implode(' · ') }}</div>
+                @else
+                    <div class="mt-4 text-sm text-muted">{{ __('No live data from the server.') }}</div>
                 @endif
             </div>
-            <h1 class="mt-3 text-2xl font-semibold leading-tight sm:text-3xl">{{ $server->displayName() }}</h1>
-            @if ($server->slogan)
-                <p class="mt-1 text-sm text-muted">{{ Xlr::stripColors($server->slogan) }}</p>
-            @endif
-
-            @if ($live)
-                <div class="mt-5 grid grid-cols-3 gap-3">
-                    <div>
-                        <div class="kicker">{{ __('Players') }}</div>
-                        <div class="mt-1 font-display text-2xl font-semibold text-head tabular-nums">{{ $online }}<span class="text-base text-muted">/{{ $max }}</span></div>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="kicker">{{ __('Map') }}</div>
-                        <div class="mt-1 truncate font-display text-2xl font-semibold text-head">{{ $xlr->mapName($live['Map'] ?? '') }}</div>
-                    </div>
-                    <div>
-                        <div class="kicker">{{ __('Round') }}</div>
-                        <div class="mt-1 font-display text-2xl font-semibold text-head tabular-nums">{{ $live['Rounds'] ?? '–' }}</div>
-                    </div>
-                </div>
-                <div class="bar mt-4"><span style="width: {{ $max ? min(100, round($online / $max * 100)) : 0 }}%"></span></div>
-            @endif
-
-            <div class="mt-auto flex flex-wrap gap-2 pt-5">
+            <div class="relative mt-auto flex flex-wrap gap-2 pt-6">
                 @if ($connect)
-                    <a href="{{ $connect['url'] ?? '#' }}" data-connect="{{ $connect['command'] }}" class="btn btn-lime">
-                        <x-icon name="play" :size="14" /> <span data-label>{{ $connect['url'] ? __('Join server') : __('Copy connect') }}</span>
-                    </a>
-                    <button type="button" data-connect="{{ $connect['command'] }}" class="btn btn-ghost font-mono text-xs">
-                        <x-icon name="copy" :size="14" /> <span data-label>{{ $connect['address'] }}</span>
-                    </button>
+                    <a href="{{ $connect['url'] ?? '#' }}" data-connect="{{ $connect['command'] }}" class="btn btn-lime"><x-icon name="play" :size="14" /> <span data-label>{{ $connect['url'] ? __('Join server') : __('Copy connect') }}</span></a>
                 @endif
-                <a href="{{ route('online') }}" class="btn btn-ghost">{{ __('Who is online') }} <x-icon name="chevron-right" :size="14" /></a>
-                @if ($xlr->option('show_banlist'))
-                    <a href="{{ route('penalties') }}" class="btn btn-ghost lg:hidden">{{ $xlr->option('show_bans_only') ? __('Banlist') : __('Penalties') }}</a>
-                @endif
+                <a href="{{ route('online') }}" class="btn btn-ghost"><x-icon name="users" :size="15" /> {{ __('Players & world map') }}</a>
             </div>
+        </div>
+        <div class="border-t border-line p-5 sm:p-6 md:border-l md:border-t-0">
+            <h2 class="card-title"><x-icon name="users" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('On the server') }}</span></h2>
+            <ul class="mt-4 max-h-[260px] space-y-1 overflow-y-auto text-sm">
+                @forelse ($onlinePlayers as $o)
+                    <li class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.03]">
+                        @if ($o['stats_id'])
+                            <x-player :p="(object) ['id' => $o['stats_id'], 'name' => $o['Name'], 'fixed_name' => null, 'ip' => $o['IP'] ?? null]" />
+                        @else
+                            <span class="truncate text-head">{{ Xlr::playerName($o['Name']) }}</span>
+                        @endif
+                        <span class="shrink-0 text-xs tabular-nums text-muted">{{ isset($o['skill']) ? number_format($o['skill']) : '' }}</span>
+                    </li>
+                @empty
+                    <li class="px-2 text-muted">{{ __('Nobody is playing right now.') }}</li>
+                @endforelse
+            </ul>
         </div>
     </section>
 
     {{-- KPIs --}}
-    <div class="grid grid-cols-2 gap-4 lg:col-span-6">
-        <x-kpi :label="__('Ranked players')" :value="number_format($totals['ranked'])" :hint="__(':n players in total', ['n' => number_format($totals['players'])])" accent />
-        <x-kpi :label="__('Kills')" :value="number_format($totals['kills'])" :hint="__(':n assists', ['n' => number_format($totals['assists'])])" />
-        <x-kpi :label="__('Rounds played')" :value="number_format($totals['rounds'])" :hint="__(':n maps', ['n' => $totals['maps']])" />
-        <x-kpi :label="__('Suicides & teamkills')" :value="number_format($totals['suicides'] + $totals['teamkills'])" :hint="__(':s suicides · :t teamkills', ['s' => number_format($totals['suicides']), 't' => number_format($totals['teamkills'])])" />
+    <div class="grid grid-cols-2 gap-4 lg:col-span-4">
+        @php $favWeapon = $weapons[0] ?? null; @endphp
+        @foreach ([
+            [__('Players'), number_format($totals['ranked']), __('competing on this server'), 'user', null, false],
+            [__('Kills'), number_format($totals['kills']), __('all time'), 'crosshair', null, false],
+            [__('Favourite weapon'), $favWeapon ? $xlr->weaponName($favWeapon->name) : '–', null, 'flame', $favWeapon ? route('weapons.show', ['weapon' => $favWeapon->id]) : null, false],
+            [__('Favourite map'), $favMap ? $xlr->mapName($favMap->name) : '–', null, 'map', $favMap ? route('maps.show', ['map' => $favMap->id]) : null, true],
+        ] as [$label, $value, $hint, $icon, $href, $hl])
+            <a @if ($href) href="{{ $href }}" @endif class="card card-pad relative block {{ $hl ? 'border-lime/30 bg-gradient-to-br from-lime/[0.06] to-transparent' : '' }} {{ $href ? 'hover:border-muted/40' : '' }}">
+                <x-icon :name="$icon" :size="17" class="absolute right-4 top-4 text-lime" />
+                <div class="kicker pr-6">{{ $label }}</div>
+                <div class="mt-2 truncate font-display {{ $hint ? 'text-3xl' : 'text-lg' }} font-bold tabular-nums text-head">{{ $value }}</div>
+                @if ($hint)<div class="mt-1 text-xs text-muted">{{ $hint }}</div>@endif
+            </a>
+        @endforeach
     </div>
 
     {{-- Podium --}}
-    <section class="lg:col-span-12">
-        <div class="mb-3 flex items-end justify-between">
-            <h2 class="text-lg font-semibold">{{ __('Top of the server') }}</h2>
-            <a href="{{ route('leagues') }}" class="text-sm link">{{ __('Full ranking') }}</a>
-        </div>
-        @if (count($podium))
-            <div class="grid gap-4 md:grid-cols-3">
-                @foreach ($podium as $i => $p)
-                    @php $kd = $p->deaths ? $p->kills / $p->deaths : $p->kills; @endphp
-                    <a href="{{ route('players.show', ['player' => $p->id]) }}" class="card card-pad group relative overflow-hidden hover:border-muted/40">
-                        <div class="absolute right-4 top-3 font-display text-6xl font-bold opacity-10 {{ $medal[$i] }}">#{{ $i + 1 }}</div>
-                        <div class="flex items-center gap-3">
-                            <x-rank :kills="$p->kills" :size="44" />
-                            <div class="min-w-0">
-                                <div class="kicker {{ $medal[$i] }}">#{{ $i + 1 }}</div>
-                                <div class="truncate font-display text-lg font-semibold text-head group-hover:text-lime">{{ Xlr::playerName($p->name, $p->fixed_name) }}</div>
-                            </div>
-                        </div>
-                        <div class="mt-4 grid grid-cols-3 gap-2 text-sm">
-                            <div><div class="text-[11px] text-muted">{{ __('Skill') }}</div><div class="font-semibold text-lime tabular-nums">{{ number_format($p->skill) }}</div></div>
-                            <div><div class="text-[11px] text-muted">{{ __('K/D') }}</div><div class="font-semibold text-head tabular-nums">{{ number_format($kd, 2) }}</div></div>
-                            <div><div class="text-[11px] text-muted">{{ __('Kills') }}</div><div class="font-semibold text-head tabular-nums">{{ number_format($p->kills) }}</div></div>
-                        </div>
-                    </a>
-                @endforeach
-            </div>
-        @else
-            <div class="card card-pad text-sm text-muted">{{ __('No ranked players yet.') }}</div>
-        @endif
-    </section>
-
-    {{-- Top 10 --}}
-    <section class="card lg:col-span-7">
-        <div class="card-pad pb-2"><h2 class="card-title"><x-icon name="trophy" class="text-lime" /> {{ __('Leaderboard') }} <small>{{ __('by skill') }}</small></h2></div>
-        <div class="scroll-x">
-            <table class="table-x">
-                <thead><tr><th class="w-10">#</th><th>{{ __('Player') }}</th><th class="num">{{ __('Skill') }}</th><th class="num">{{ __('K/D') }}</th><th class="num hidden sm:table-cell">{{ __('Kills') }}</th></tr></thead>
-                <tbody>
-                @forelse ($top as $i => $p)
-                    <tr>
-                        <td class="text-muted tabular-nums">{{ $i + 1 }}</td>
-                        <td class="max-w-[220px]"><div class="flex items-center gap-2"><x-rank :kills="$p->kills" :size="22" /><x-player :p="$p" /></div></td>
-                        <td class="num font-semibold text-lime">{{ number_format($p->skill) }}</td>
-                        <td class="num">{{ number_format($p->deaths ? $p->kills / $p->deaths : $p->kills, 2) }}</td>
-                        <td class="num hidden sm:table-cell">{{ number_format($p->kills) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-muted">{{ __('No ranked players yet.') }}</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    {{-- Leagues --}}
-    <section class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-5">
-        @foreach ($skillLeagues as $id => $league)
-            <a href="{{ route('leagues', ['league' => $id]) }}" class="card card-pad group relative overflow-hidden hover:border-muted/40">
-                <span class="absolute inset-y-0 left-0 w-1" style="background: {{ $league['color'] ?: '#c4f03c' }}"></span>
-                <div class="flex items-center justify-between">
-                    <div class="font-display font-semibold text-head group-hover:text-lime">{{ __($league['name']) }}</div>
-                    <span class="text-xs tabular-nums text-muted">{{ number_format($leagueSizes[$id] ?? 0) }}</span>
+    @forelse ($podium as $i => $p)
+        <div class="card card-pad group relative flex items-center gap-4 lg:col-span-4 {{ $i === 0 ? 'border-gold/40 bg-gradient-to-br from-gold/[0.08] to-transparent' : '' }} hover:border-muted/40">
+            <span class="relative size-14 shrink-0">
+                {!! $avatar() !!}
+                <span class="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full border-2 border-panel text-[11px] font-bold text-page {{ ['bg-gold', 'bg-silver', 'bg-bronze'][$i] }}">{{ $i + 1 }}</span>
+            </span>
+            <div class="min-w-0 flex-1">
+                @php [$cc, $country] = Xlr::flag($p->ip ?? null); @endphp
+                <div class="flex min-w-0 items-center gap-2 text-base font-semibold text-head group-hover:text-lime"><span class="truncate">{{ Xlr::playerName($p->name, $p->fixed_name) }}</span><img src="{{ asset('img/flags/' . $cc . '.gif') }}" alt="" title="{{ $country }}" width="16" height="11" class="shrink-0 rounded-[2px]" onerror="this.style.visibility='hidden'"></div>
+                <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted">
+                    <span class="rounded-md bg-white/[0.05] px-2 py-1">{{ __('K/D') }} <b class="text-head">{{ $kd($p) }}</b></span>
+                    <span class="rounded-md bg-white/[0.05] px-2 py-1">{{ __('Kills') }} <b class="text-head">{{ number_format($p->kills) }}</b></span>
+                    <span class="rounded-md bg-white/[0.05] px-2 py-1">{{ __('Streak') }} <b class="text-head">{{ number_format($p->winstreak ?? 0) }}</b></span>
                 </div>
-                <div class="mt-0.5 text-[11px] text-muted">{{ number_format($league['min']) }}{{ $league['max'] < 1000000 ? '–' . number_format($league['max']) : '+' }} {{ __('skill') }}</div>
-                <ol class="mt-3 space-y-1 text-sm">
-                    @forelse ($leagueTops[$id] ?? [] as $n => $p)
-                        <li class="flex items-center justify-between gap-2"><span class="truncate"><span class="text-muted">{{ $n + 1 }}.</span> {{ Xlr::playerName($p->name, $p->fixed_name) }}</span><span class="tabular-nums text-muted">{{ number_format($p->skill) }}</span></li>
-                    @empty
-                        <li class="text-muted">{{ __('Nobody here yet') }}</li>
-                    @endforelse
-                </ol>
-            </a>
+            </div>
+            <div class="shrink-0 text-right">
+                <div class="font-display text-3xl font-bold tabular-nums text-lime">{{ number_format($p->skill) }}</div>
+                <div class="kicker">{{ __('Skill') }}</div>
+            </div>
+            <a href="{{ route('players.show', ['player' => $p->id]) }}" class="absolute inset-0 rounded-card" aria-label="{{ Xlr::playerName($p->name, $p->fixed_name) }}"></a>
+        </div>
+    @empty
+        <div class="card card-pad text-sm text-muted lg:col-span-12">{{ __('No ranked players yet.') }}</div>
+    @endforelse
+
+    {{-- Leagues + awards --}}
+    <div class="grid content-start gap-4 md:grid-cols-2 lg:col-span-8">
+        @foreach ($shownLeagues as $id => $league)
+            <section class="card">
+                <div class="card-pad flex items-center justify-between pb-2">
+                    <h2 class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="{{ $league['color'] ?: '#7be0ff' }}" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg> <span class="kicker !text-[12px] text-head">{{ __($league['name']) }}</span></h2>
+                    <a href="{{ route('leagues', ['league' => $id]) }}" class="text-xs text-muted hover:text-lime">{{ __('view') }} →</a>
+                </div>
+                <div class="scroll-x">
+                    <table class="table-x">
+                        <thead><tr><th class="w-10">#</th><th>{{ __('Player') }}</th><th class="num">{{ __('K/D') }}</th><th class="num">{{ __('Skill') }}</th></tr></thead>
+                        <tbody>
+                        @foreach ($leagueTops[$id] as $n => $p)
+                            <tr>
+                                <td><span class="grid size-6 place-items-center rounded-md border text-xs font-semibold tabular-nums {{ $chip[$n] ?? 'border-transparent text-muted' }}">{{ $n + 1 }}</span></td>
+                                <td class="max-w-[160px]"><x-player :p="$p" /></td>
+                                <td class="num text-muted">{{ $kd($p) }}</td>
+                                <td class="num font-semibold text-head">{{ number_format($p->skill) }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         @endforeach
-    </section>
 
-    {{-- Weapons --}}
-    <section class="card card-pad lg:col-span-6">
-        <h2 class="card-title"><x-icon name="crosshair" class="text-lime" /> {{ __('Top weapons') }} <small><a href="{{ route('weapons') }}" class="link">{{ __('All') }}</a></small></h2>
-        <div class="mt-4 space-y-3">
-            @forelse ($weapons as $w)
-                <a href="{{ route('weapons.show', ['weapon' => $w->id]) }}" class="block group">
-                    <div class="flex justify-between text-sm"><span class="text-head group-hover:text-lime">{{ $xlr->weaponName($w->name) }}</span><span class="tabular-nums text-muted">{{ number_format($w->kills) }}</span></div>
-                    <div class="bar mt-1.5"><span style="width: {{ round($w->kills / $maxWeaponKills * 100) }}%"></span></div>
-                </a>
-            @empty
-                <p class="text-sm text-muted">{{ __('No data yet.') }}</p>
-            @endforelse
-        </div>
-    </section>
+        @if (count($awards))
+            <section class="card card-pad md:col-span-2">
+                <div class="flex items-center justify-between">
+                    <h2 class="card-title"><x-icon name="trophy" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('Awards') }}</span></h2>
+                    <a href="{{ route('awards') }}" class="text-xs text-muted hover:text-lime">{{ __('all awards') }} →</a>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                    @foreach ($awards as $a)
+                        <a href="{{ route('players.show', ['player' => $a['player']->id]) }}" class="group rounded-xl border border-line border-t-2 border-t-lime/80 bg-page/60 p-4 text-center hover:border-muted/40">
+                            <img src="{{ asset('img/medals/shinymedals/' . $a['image'] . '.png') }}" alt="" class="mx-auto h-16 w-auto object-contain" loading="lazy">
+                            <div class="kicker mt-3">{{ __($a['name']) }}</div>
+                            <div class="mt-1 truncate font-display font-semibold text-head group-hover:text-lime">{{ Xlr::playerName($a['player']->name, $a['player']->fixed_name) }}</div>
+                            <div class="mt-0.5 text-xs text-muted">{{ __($a['description']) }}: {{ number_format(abs((float) $a['value']), $a['decimals'] ?? 0) }}</div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    </div>
 
-    {{-- Maps --}}
-    <section class="card card-pad lg:col-span-6">
-        <h2 class="card-title"><x-icon name="map" class="text-cyan" /> {{ __('Most played maps') }} <small><a href="{{ route('maps') }}" class="link">{{ __('All') }}</a></small></h2>
-        <div class="mt-4 space-y-3">
-            @forelse ($maps as $m)
-                <a href="{{ route('maps.show', ['map' => $m->id]) }}" class="block group">
-                    <div class="flex justify-between text-sm"><span class="text-head group-hover:text-cyan">{{ $xlr->mapName($m->name) }}</span><span class="tabular-nums text-muted">{{ number_format($m->rounds) }} {{ __('rounds') }}</span></div>
-                    <div class="bar mt-1.5"><span class="!bg-cyan" style="width: {{ round($m->rounds / $maxMapRounds * 100) }}%"></span></div>
-                </a>
-            @empty
-                <p class="text-sm text-muted">{{ __('No data yet.') }}</p>
-            @endforelse
-        </div>
-    </section>
-
-    {{-- This week --}}
-    @if ($week && count($week['players']))
-        <section class="card card-pad lg:col-span-12">
-            <h2 class="card-title"><x-icon name="flame" class="text-lime" /> {{ __('Best this week') }} <small><a href="{{ route('awards') }}" class="link">{{ __('Hall of fame') }}</a></small></h2>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                @foreach ($week['players'] as $i => $p)
-                    <a href="{{ route('players.show', ['player' => $p->id]) }}" class="group rounded-xl border border-line bg-page p-3 hover:border-muted/40">
-                        <div class="flex items-center justify-between text-xs text-muted"><span>#{{ $i + 1 }}</span><span class="{{ $p->gain_skill >= 0 ? 'text-lime' : 'text-hot' }}">{{ $p->gain_skill >= 0 ? '+' : '' }}{{ number_format($p->gain_skill, 1) }} {{ __('skill') }}</span></div>
-                        <div class="mt-1 truncate font-semibold text-head group-hover:text-lime">{{ Xlr::playerName($p->name, $p->fixed_name) }}</div>
-                        <div class="text-xs text-muted">+{{ number_format($p->gain_kills) }} {{ __('kills') }}</div>
+    {{-- Right column --}}
+    <div class="grid content-start gap-4 lg:col-span-4">
+        <section class="card card-pad">
+            <div class="flex items-center justify-between">
+                <h2 class="card-title"><x-icon name="crosshair" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('Top weapons') }}</span></h2>
+                <a href="{{ route('weapons') }}" class="text-xs text-muted hover:text-lime">{{ __('all') }} →</a>
+            </div>
+            <div class="mt-3 divide-y divide-line/60">
+                @forelse ($weapons as $w)
+                    @php $pct = round($w->kills / $totalKills * 100); @endphp
+                    <a href="{{ route('weapons.show', ['weapon' => $w->id]) }}" class="group flex items-center gap-3 py-2.5">
+                        <div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold text-head group-hover:text-lime">{{ $xlr->weaponName($w->name) }}</div><div class="text-xs text-muted">{{ number_format($w->kills) }} {{ __('kills') }}</div></div>
+                        <div class="bar w-20 shrink-0"><span class="!bg-gradient-to-r from-lime to-cyan" style="width: {{ min(100, $pct * 4) }}%"></span></div>
+                        <span class="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-head">{{ $pct }}%</span>
                     </a>
-                @endforeach
+                @empty
+                    <p class="py-2 text-sm text-muted">{{ __('No data yet.') }}</p>
+                @endforelse
             </div>
         </section>
-    @else
-        <a href="{{ route('awards') }}" class="card card-pad group flex items-center gap-4 hover:border-muted/40 lg:col-span-12">
-            <img src="{{ asset('img/medals/shinymedals/xlr_pro_killstreak.png') }}" alt="" class="h-12 w-auto">
-            <div><div class="font-display font-semibold text-head group-hover:text-lime">{{ __('Hall of fame') }}</div><div class="text-sm text-muted">{{ __('The best of every category: headshots, knives, snipers, streaks and more.') }}</div></div>
-            <x-icon name="chevron-right" class="ml-auto text-muted" />
-        </a>
-    @endif
 
-    {{-- Last seen --}}
-    <section class="card card-pad {{ count($mia) ? 'lg:col-span-6' : 'lg:col-span-12' }}">
-        <h2 class="card-title"><x-icon name="clock" class="text-lime" /> {{ __('Last seen') }}</h2>
-        <ul class="mt-3 divide-y divide-line/60">
-            @forelse ($lastSeen as $p)
-                <li class="flex items-center justify-between gap-3 py-2 text-sm">
-                    <x-player :p="$p" />
-                    <span class="shrink-0 text-xs text-muted" title="{{ date('Y-m-d H:i', $p->time_edit) }}">{{ \Illuminate\Support\Carbon::createFromTimestamp($p->time_edit)->diffForHumans() }}</span>
-                </li>
-            @empty
-                <li class="py-2 text-sm text-muted">{{ __('No data yet.') }}</li>
-            @endforelse
-        </ul>
-    </section>
-
-    @if (count($mia))
-        <section class="card card-pad lg:col-span-6">
-            <h2 class="card-title"><x-icon name="ghost" class="text-hot" /> {{ __('Missing in action') }} <small>{{ __('not seen for :d days', ['d' => $xlr->option('max_days')]) }}</small></h2>
-            <ul class="mt-3 divide-y divide-line/60">
-                @foreach ($mia as $p)
-                    <li class="flex items-center justify-between gap-3 py-2 text-sm">
-                        <x-player :p="$p" />
-                        <span class="shrink-0 text-xs text-muted">{{ number_format($p->skill) }} · {{ \Illuminate\Support\Carbon::createFromTimestamp($p->time_edit)->diffForHumans() }}</span>
+        <section class="card card-pad">
+            <div class="flex items-center justify-between">
+                <h2 class="card-title"><x-icon name="clock" class="text-lime" /> <span class="kicker !text-[12px] text-head">{{ __('Last seen') }}</span></h2>
+                <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-xs text-muted">{{ count($lastSeen) }}</span>
+            </div>
+            <ul class="mt-3 space-y-1">
+                @forelse ($lastSeen as $p)
+                    <li class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                        <span class="flex min-w-0 items-center gap-2.5"><span class="size-7 shrink-0">{!! $avatar() !!}</span><x-player :p="$p" :flag="false" /></span>
+                        <span class="shrink-0 text-xs text-muted" title="{{ date('Y-m-d H:i', $p->time_edit) }}">{{ \Illuminate\Support\Carbon::createFromTimestamp($p->time_edit)->diffForHumans(short: true) }}</span>
                     </li>
-                @endforeach
+                @empty
+                    <li class="py-2 text-sm text-muted">{{ __('No data yet.') }}</li>
+                @endforelse
             </ul>
         </section>
-    @endif
+
+        @if (count($mia))
+            <section class="card">
+                <div class="card-pad pb-0"><h2 class="card-title"><x-icon name="ghost" class="text-hot" /> <span class="kicker !text-[12px] text-head">{{ __('M.I.A.') }}</span></h2></div>
+                <ul class="card-pad space-y-1 pt-3">
+                    @foreach ($mia as $p)
+                        <li class="flex items-center justify-between gap-3 py-1.5 text-sm">
+                            <span class="flex min-w-0 items-center gap-2.5"><span class="size-7 shrink-0">{!! $avatar() !!}</span><x-player :p="$p" :flag="false" /></span>
+                            <span class="shrink-0 text-xs font-semibold text-hot">{{ trans_choice(':n day|:n days', $d = (int) floor((time() - $p->time_edit) / 86400), ['n' => $d]) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="border-t border-line px-5 py-3 text-xs text-muted">{{ __('Missing for more than :d days.', ['d' => $xlr->option('max_days')]) }}</div>
+            </section>
+        @endif
+    </div>
 </div>
 @endsection

@@ -1,0 +1,106 @@
+/* Base and components shared by the site (app.css) and the dashboard (dashboard.css). */
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        @apply bg-page text-ink font-sans antialiased;
+        font-feature-settings: 'tnum', 'cv11';
+    }
+    h1, h2, h3 {
+        @apply font-display text-head;
+    }
+    a {
+        @apply transition-colors;
+    }
+    ::selection {
+        @apply bg-lime text-page;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-card border border-line bg-panel min-w-0;
+    }
+    .card-pad {
+        @apply p-4 sm:p-5;
+    }
+    .card-title {
+        @apply flex items-center gap-2 font-display text-[15px] font-semibold text-head;
+    }
+    .card-title small {
+        @apply ml-auto font-sans text-xs font-normal text-muted;
+    }
+    .kicker {
+        @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+    }
+    .link {
+        @apply text-cyan hover:text-head;
+    }
+    .pill {
+        @apply inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-muted hover:border-muted/50 hover:text-head;
+    }
+    .pill.on {
+        @apply border-lime/60 bg-lime/10 text-lime;
+    }
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition;
+    }
+    .btn-lime {
+        @apply bg-lime text-page hover:brightness-110;
+    }
+    .btn-ghost {
+        @apply border border-line text-ink hover:border-muted/60 hover:text-head;
+    }
+    .table-x {
+        @apply w-full text-sm;
+    }
+    .table-x th {
+        @apply whitespace-nowrap border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted;
+    }
+    .table-x td {
+        @apply whitespace-nowrap border-b border-line/60 px-3 py-2.5;
+    }
+    .table-x tbody tr {
+        @apply transition-colors hover:bg-white/[0.025];
+    }
+    .table-x tbody tr:last-child td {
+        @apply border-b-0;
+    }
+    .num,
+    .table-x th.num {
+        @apply text-right tabular-nums;
+    }
+    .bar {
+        @apply h-1.5 overflow-hidden rounded-full bg-line;
+    }
+    .bar > span {
+        @apply block h-full rounded-full bg-lime;
+    }
+    .live-dot {
+        @apply relative inline-block size-2 shrink-0 rounded-full bg-muted/50;
+    }
+    .live-dot.on {
+        @apply bg-lime;
+    }
+    .live-dot.on::after {
+        content: '';
+        @apply absolute inset-0 animate-ping rounded-full bg-lime/70;
+    }
+}
+
+/* Rail tooltips on desktop */
+.rail-item[data-label]:hover::after {
+    content: attr(data-label);
+    @apply pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-line bg-panel-2 px-2.5 py-1 text-xs text-head shadow-xl;
+}
+
+.scroll-x {
+    @apply overflow-x-auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+}
+
+.pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

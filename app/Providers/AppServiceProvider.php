@@ -27,6 +27,11 @@ class AppServiceProvider extends ServiceProvider
         AliasLoader::getInstance()->alias('Xlr', Xlr::class);
         Gate::define('dashboard', fn ($user) => $user->isStaff());
         Gate::define('admin', fn ($user) => $user->isSuperAdmin());
+        // Mail and anti-bot settings from the dashboard override .env
+        // (not in the console, so config:cache never stores them)
+        if (! $this->app->runningInConsole()) {
+            \App\Support\Settings::apply();
+        }
         Mail::extend('brevo', fn () => new BrevoTransport((string) config('services.brevo.key')));
 
         // The layout shows the live server status and the server switch.

@@ -11,9 +11,14 @@ use Illuminate\Validation\Rule;
 
 class ServerController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('dashboard.servers.index', ['servers' => Server::orderBy('id')->get()]);
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 64);
+        $servers = Server::query()
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('servername', 'like', '%' . addcslashes($q, '%_\\') . '%')->orWhere('id', (int) $q)))
+            ->orderBy('id')->paginate(25)->withQueryString();
+
+        return view('dashboard.servers.index', ['servers' => $servers, 'q' => $q, 'groups' => $this->groups()]);
     }
 
     public function create()

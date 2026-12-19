@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\LinkMail;
 use App\Models\User;
+use App\Support\AccessRules;
 use App\Support\Turnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,10 @@ class AuthController extends Controller
         }
         if (! $user->active) {
             throw ValidationException::withMessages(['login' => __('This account is disabled.')]);
+        }
+        // staff is never locked out by the VPN check
+        if (! $user->isStaff() && ($problem = AccessRules::ipProblem($request->ip(), 'login'))) {
+            throw ValidationException::withMessages(['login' => $problem]);
         }
         if (! $user->email_verified) {
             $request->session()->put('unverified_user', $user->id);
@@ -84,6 +89,12 @@ class AuthController extends Controller
             'tos' => ['accepted'],
         ], ['username.regex' => __('Use only letters, numbers, dot, dash and underscore.')]);
         $this->turnstile('register', $request);
+        if ($problem = AccessRules::emailProblem($data['email'])) {
+            throw ValidationException::withMessages(['email' => $problem]);
+        }
+        if ($problem = AccessRules::ipProblem($request->ip(), 'register')) {
+            throw ValidationException::withMessages(['email' => $problem]);
+        }
 
         $user = DB::transaction(function () use ($data) {
             $user = new User();

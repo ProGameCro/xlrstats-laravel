@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
-use App\Models\Server;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,28 +19,37 @@ class OptionController extends Controller
     public function index()
     {
         return view('dashboard.options', [
-            'options' => DB::table('options')->orderBy('id')->get(),
-            'servers' => Server::orderBy('id')->get(),
-            'serverOptions' => DB::table('server_options')->orderBy('server_id')->orderBy('name')->get()->groupBy('server_id'),
+            'options' => DB::table('options')->whereNotIn('group', \App\Support\Settings::GROUPS)->orderBy('id')->get(),
         ]);
     }
 
     public function update(Request $request)
     {
         $values = (array) $request->input('options', []);
-        foreach (DB::table('options')->where(fn ($q) => $q->whereNull('locked')->orWhere('locked', 0))->get() as $option) {
-            if (in_array($option->name, self::SWITCHES, true)) {
-                $value = $request->boolean("options.{$option->name}") ? '1' : '0';
-            } elseif (array_key_exists($option->name, $values)) {
-                $value = mb_substr(trim((string) $values[$option->name]), 0, 2000);
-                if (str_starts_with($option->name, 'table_')) {
-                    $value = preg_replace('/[^A-Za-z0-9_]/', '', $value);
-                }
-            } else {
-                continue;
+        $locks = (array) $request->input('locked', []);
+        foreach (DB::table('options')->whereNotIn('group', \App\Support\Settings::GROUPS)->get() as $option) {
+            $locked = ! empty($locks[$option->name]) ? 1 : 0;
+            $update = [];
+            if ($locked !== (int) $option->locked) {
+                $update['locked'] = $locked;
             }
-            if ($value !== (string) $option->value) {
-                DB::table('options')->where('id', $option->id)->update(['value' => $value]);
+            if (! $locked) {
+                if (in_array($option->name, self::SWITCHES, true)) {
+                    $value = $request->boolean("options.{$option->name}") ? '1' : '0';
+                } elseif (array_key_exists($option->name, $values)) {
+                    $value = mb_substr(trim((string) $values[$option->name]), 0, 2000);
+                    if (str_starts_with($option->name, 'table_')) {
+                        $value = preg_replace('/[^A-Za-z0-9_]/', '', $value);
+                    }
+                } else {
+                    $value = (string) $option->value;
+                }
+                if ($value !== (string) $option->value) {
+                    $update['value'] = $value;
+                }
+            }
+            if ($update) {
+                DB::table('options')->where('id', $option->id)->update($update);
             }
         }
         $this->forget();
@@ -52,12 +60,12 @@ class OptionController extends Controller
     public function storeServerOption(Request $request)
     {
         $data = $request->validate([
-            'server_id' => ['required', 'integer', 'exists:servers,id'],
             'name' => ['required', 'in:' . implode(',', self::OVERRIDABLE)],
             'value' => ['nullable', 'string', 'max:2000'],
         ]);
+        $serverId = app(\App\Support\Xlr::class)->serverId();
         DB::table('server_options')->updateOrInsert(
-            ['server_id' => $data['server_id'], 'name' => $data['name']],
+            ['server_id' => $serverId, 'name' => $data['name']],
             ['value' => (string) ($data['value'] ?? '')],
         );
         $this->forget();
@@ -67,7 +75,7 @@ class OptionController extends Controller
 
     public function destroyServerOption(int $id)
     {
-        DB::table('server_options')->where('id', $id)->delete();
+        DB::table('server_options')->where('id', $id)->where('server_id', app(\App\Support\Xlr::class)->serverId())->delete();
         $this->forget();
 
         return back()->with('status', __('Server option removed.'));

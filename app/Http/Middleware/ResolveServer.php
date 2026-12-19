@@ -23,7 +23,9 @@ class ResolveServer
     public function handle(Request $request, Closure $next): Response
     {
         $route = $request->route();
-        $active = $this->xlr->servers()->filter(fn ($s) => $s->active);
+        $dashboard = str_starts_with((string) $route->getName(), 'dashboard.');
+        // the dashboard also works with inactive servers and switches them with ?server=
+        $active = $dashboard ? $this->xlr->servers() : $this->xlr->servers()->filter(fn ($s) => $s->active);
 
         if ($route->hasParameter('server')) {
             $id = (int) $route->parameter('server');
@@ -35,6 +37,10 @@ class ResolveServer
             }
         } else {
             $id = $request->hasSession() ? (int) $request->session()->get('server_id') : 0;
+            if ($dashboard && ($wanted = (int) $request->query('server')) > 0 && $active->contains(fn ($s) => (int) $s->id === $wanted)) {
+                $id = $wanted;
+                $request->session()->put('server_id', $id);
+            }
             $server = $active->first(fn ($s) => (int) $s->id === $id) ?? $active->first();
             abort_if($server === null, 503, 'No servers are configured.');
         }
