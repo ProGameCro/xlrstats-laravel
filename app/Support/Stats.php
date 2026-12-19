@@ -652,11 +652,11 @@ class Stats
      * Best players since the last weekly / monthly snapshot of the history plugin:
      * kills and skill gained since then.
      */
-    public function periodLeaders(string $period, int $limit = 10): array
+    public function periodLeaders(string $period, int $limit = 10): ?array
     {
         $table = $this->xlr->table($period === 'month' ? 'history_monthly' : 'history_weekly');
 
-        return $this->cache("period_$period", 600, function () use ($table, $period, $limit) {
+        return $this->cache("period_{$period}_{$limit}", 600, function () use ($table, $period, $limit) {
             try {
                 $b3 = $this->xlr->b3();
                 $last = $b3->table($table)->orderByDesc('year')->orderByDesc($period === 'month' ? 'month' : 'week')->first(['year', 'month', 'week', 'day']);
