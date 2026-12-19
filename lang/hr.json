@@ -691,5 +691,12 @@
     "Joining...": "Spajanje...",
     "Copied!": "Kopirano!",
     "Join :address. The /connect command is copied too: paste it in the console (~) if the game does not start.": "Spoji se na :address. Kopirana je i naredba /connect: zalijepi je u konzolu (~) ako se igra ne pokrene.",
-    "Copy \":command\" and paste it in the game console": "Kopiraj \":command\" i zalijepi u konzolu igre"
+    "Copy \":command\" and paste it in the game console": "Kopiraj \":command\" i zalijepi u konzolu igre",
+    "XLRstats": "XLRstats",
+    "Website": "Web stranica",
+    "Tables": "Tablice",
+    "No options.": "Nema opcija.",
+    "Changes are saved for all servers.": "Promjene vrijede za sve servere.",
+    "Locked options can not be changed: tap the lock to edit them. A server can override some options under Server Options.": "Zaključane opcije se ne mogu mijenjati: dodirni lokot da ih otključaš. Server može nadjačati neke opcije pod Server Options.",
+    "No": "Ne"
 }
