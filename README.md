@@ -90,13 +90,17 @@ cp .env.example .env
 nano .env                      # DB_*, APP_URL, BREVO_API_KEY, MAIL_FROM_ADDRESS, TURNSTILE_*
 php artisan key:generate
 
-# 3. Permissions and caches
+# 3. Database: on a new, empty database create the tables, options, the first Super Admin and server
+#    (an existing XLRstats database needs nothing; the command only adds what is missing)
+php artisan xlr:install
+
+# 4. Permissions and caches
 chown -R www-data:www-data storage bootstrap/cache
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# 4. Health check: config, databases, B3 tables and every page (exit code 1 on a failure)
+# 5. Health check: config, databases, B3 tables and every page (exit code 1 on a failure)
 php artisan xlr:check
 ```
 
@@ -171,6 +175,7 @@ composer install --no-dev --optimize-autoloader
 cp .env.example .env
 nano .env                                # DB_*, APP_URL, BREVO_API_KEY, MAIL_FROM_ADDRESS, TURNSTILE_*
 php artisan key:generate
+php artisan xlr:install                  # new, empty database: tables, options, first admin and server
 
 # 4. Permissions, SELinux and caches
 chown -R apache:apache storage bootstrap/cache

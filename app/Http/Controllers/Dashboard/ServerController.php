@@ -26,7 +26,7 @@ class ServerController extends Controller
     public function store(Request $request)
     {
         $server = new Server();
-        $server->forceFill($this->validated($request, true) + ['time_add' => time()])->save();
+        $server->forceFill($this->validated($request, true) + ['time_add' => now()])->save();
         $this->forget();
 
         return redirect()->route('dashboard.servers.index')->with('status', __('Server added.'));

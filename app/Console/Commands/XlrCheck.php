@@ -33,8 +33,17 @@ class XlrCheck extends Command
         try {
             DB::connection()->getPdo();
             $this->check('Connected to ' . DB::connection()->getDatabaseName(), true);
+            $missing = 0;
             foreach (['servers', 'options', 'users'] as $table) {
-                $this->check("Table {$table}", DB::getSchemaBuilder()->hasTable($table));
+                $exists = DB::getSchemaBuilder()->hasTable($table);
+                $missing += $exists ? 0 : 1;
+                $this->check("Table {$table}", $exists, 'run php artisan xlr:install');
+            }
+            if ($missing) {
+                $this->newLine();
+                $this->components->error('The XLRstats tables are missing. Install them with: php artisan xlr:install');
+
+                return self::FAILURE;
             }
         } catch (\Throwable $e) {
             $this->check('Connected', false, $e->getMessage());
