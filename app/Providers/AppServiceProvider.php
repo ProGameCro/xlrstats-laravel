@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Support\Stats;
 use App\Support\Xlr;
 use Illuminate\Foundation\AliasLoader;
+use App\Support\Mail\BrevoTransport;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         // @num(1234) -> 1,234
         Blade::directive('num', fn ($e) => "<?php echo number_format((float) ($e)); ?>");
         AliasLoader::getInstance()->alias('Xlr', Xlr::class);
+        Gate::define('dashboard', fn ($user) => $user->isStaff());
+        Gate::define('admin', fn ($user) => $user->isSuperAdmin());
+        Mail::extend('brevo', fn () => new BrevoTransport((string) config('services.brevo.key')));
 
         // The layout shows the live server status and the server switch.
         View::composer(['layouts.app', 'home', 'online'], function ($view) {

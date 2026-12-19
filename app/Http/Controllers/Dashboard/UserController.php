@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class UserController extends Controller
+{
+    public function index(Request $request)
+    {
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 64);
+        $users = User::query()
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('username', 'like', '%' . addcslashes($q, '%_\\') . '%')->orWhere('email', 'like', '%' . addcslashes($q, '%_\\') . '%')))
+            ->orderByDesc('id')->paginate(30)->withQueryString();
+
+        return view('dashboard.users.index', ['users' => $users, 'q' => $q, 'groups' => DB::table('groups')->pluck('name', 'id')]);
+    }
+
+    public function edit(User $user)
+    {
+        return view('dashboard.users.edit', ['u' => $user, 'groups' => DB::table('groups')->orderBy('id')->pluck('name', 'id'), 'soldiers' => $user->soldiers()->get()]);
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'group_id' => ['required', 'integer', 'exists:groups,id'],
+        ]);
+        // nobody can lock themselves out of the dashboard
+        if ($user->id === $request->user()->id) {
+            $data['group_id'] = $user->group_id;
+        }
+        $user->forceFill($data + [
+            'active' => $user->id === $request->user()->id ? 1 : (int) $request->boolean('active'),
+            'email_verified' => (int) $request->boolean('email_verified'),
+        ])->save();
+
+        return redirect()->route('dashboard.users.index')->with('status', __('User :name saved.', ['name' => $user->username]));
+    }
+
+    public function destroy(Request $request, User $user)
+    {
+        abort_if($user->id === $request->user()->id, 403, __('You cannot delete your own account.'));
+        DB::transaction(function () use ($user) {
+            DB::table('user_soldiers')->where('user_id', $user->id)->delete();
+            DB::table('user_details')->where('user_id', $user->id)->delete();
+            DB::table('server_groups_users')->where('user_id', $user->id)->delete();
+            $user->delete();
+        });
+
+        return redirect()->route('dashboard.users.index')->with('status', __('User deleted.'));
+    }
+
+    public function unlinkSoldier(Request $request, User $user, int $soldier)
+    {
+        DB::table('user_soldiers')->where('id', $soldier)->where('user_id', $user->id)->delete();
+
+        return back()->with('status', __('Player link removed.'));
+    }
+}

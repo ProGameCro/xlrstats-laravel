@@ -43,7 +43,11 @@
                 @endif
             </div>
             <h1 class="mt-2 truncate text-3xl font-semibold sm:text-4xl">{{ $name }}</h1>
-            <div class="mt-1 text-sm text-muted">{{ $rank['name'] }}</div>
+            <div class="mt-1 text-sm text-muted">{{ $rank['name'] }}
+                @if ($owner)
+                    · <span class="text-head">{{ $owner['clan_tag'] !== '' ? '[' . $owner['clan_tag'] . '] ' : '' }}{{ $owner['username'] }}</span>
+                @endif
+            </div>
             @if ($progress)
                 <div class="mt-3 max-w-md">
                     <div class="flex justify-between text-xs text-muted"><span>{{ __('Next rank: :r', ['r' => Xlr::rankInfo($progress['next'])['name']]) }}</span><span class="tabular-nums">{{ __(':n kills to go', ['n' => number_format($progress['needed'])]) }}</span></div>

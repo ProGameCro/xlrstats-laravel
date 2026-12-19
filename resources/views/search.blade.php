@@ -3,9 +3,14 @@
 @section('content')
 <div class="kicker">{{ __('Search') }}</div>
 <h1 class="mt-1 text-2xl font-semibold sm:text-3xl">{{ $q !== '' ? __('Players matching ":q"', ['q' => $q]) : __('Search player') }}</h1>
-@if (mb_strlen($q) < 2)
+<form method="get" action="{{ route('players.search') }}" class="relative mt-4 max-w-md">
+    <x-icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+    <input type="search" name="q" value="{{ $q }}" autofocus placeholder="{{ __('Player name') }}" class="h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-head placeholder:text-muted focus:border-lime/60 focus:outline-none">
+</form>
+@if ($q !== '' && mb_strlen($q) < 2)
     <p class="mt-2 text-sm text-muted">{{ __('Type at least 2 characters.') }}</p>
 @endif
+@if ($q !== '')
 <section class="card mt-5">
     <div class="scroll-x">
         <table class="table-x">
@@ -25,4 +30,5 @@
         </table>
     </div>
 </section>
+@endif
 @endsection

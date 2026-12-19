@@ -344,4 +344,38 @@ class Stats
             ->addSelect(['pm.kills as m_kills', 'pm.deaths as m_deaths', 'pm.rounds as m_rounds', 'pm.suicides as m_suicides'])
             ->orderByDesc('pm.kills')->limit($limit)->get()->all();
     }
+
+    /** Penalties list (banlist): only active bans, or all penalty types when show_bans_only is off. */
+    public function penalties(int $perPage = 30): LengthAwarePaginator
+    {
+        $bansOnly = (bool) $this->xlr->option('show_bans_only', 0);
+        $query = $this->xlr->b3()->table($this->xlr->table('penalties') . ' as p')
+            ->join($this->xlr->table('clients') . ' as c', 'c.id', '=', 'p.client_id')
+            ->leftJoin($this->xlr->table('playerstats') . ' as s', 's.client_id', '=', 'p.client_id')
+            ->where('p.inactive', 0)
+            ->select('p.id as penalty_id', 'p.type', 'p.reason', 'p.time_add', 'p.time_expire', 'p.duration', 'c.name', 'c.ip', 's.id', 's.fixed_name', 's.hide');
+        if ($bansOnly) {
+            $query->whereIn('p.type', ['Ban', 'TempBan'])
+                ->where(fn (Builder $q) => $q->where('p.time_expire', -1)->orWhere('p.time_expire', '>', time()));
+        } else {
+            $query->whereIn('p.type', ['Ban', 'TempBan', 'Kick', 'Warning']);
+        }
+
+        return $query->orderByDesc('p.time_add')->paginate($perPage)->withQueryString();
+    }
+
+    /** The account a player is linked to on the current server, with its public profile details. */
+    public function owner(int $playerId): ?array
+    {
+        $row = \Illuminate\Support\Facades\DB::table('user_soldiers as us')->join('users as u', 'u.id', '=', 'us.user_id')
+            ->where('us.server_id', $this->xlr->serverId())->where('us.playerstats_id', $playerId)->where('u.active', 1)
+            ->first(['u.id', 'u.username']);
+        if (! $row) {
+            return null;
+        }
+        $details = \Illuminate\Support\Facades\DB::table('user_details')->where('user_id', $row->id)
+            ->whereIn('field', ['User.clan_tag', 'User.steam_account', 'User.twitter'])->pluck('value', 'field');
+
+        return ['username' => $row->username, 'clan_tag' => (string) ($details['User.clan_tag'] ?? ''), 'steam' => (string) ($details['User.steam_account'] ?? ''), 'twitter' => (string) ($details['User.twitter'] ?? '')];
+    }
 }

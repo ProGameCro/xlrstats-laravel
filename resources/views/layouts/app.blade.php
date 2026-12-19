@@ -6,6 +6,7 @@
         ['maps', __('Maps'), 'map'],
         ['online', __('Online'), 'users'],
     ];
+    $extra = $xlr->option('show_banlist') ? [['penalties', $xlr->option('show_bans_only') ? __('Banlist') : __('Penalties'), 'shield']] : [];
     $current = request()->route()?->getName() ?? '';
     $isOn = fn ($name) => $current === $name || str_starts_with($current, $name . '.');
     $online = (int) ($live['OnlinePlayers'] ?? 0);
@@ -27,18 +28,25 @@
     <aside class="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col items-center border-r border-line bg-page py-4 lg:flex">
         <a href="{{ route('home') }}" class="grid size-10 place-items-center rounded-xl bg-lime font-display text-lg font-bold text-page" title="{{ $logoText }}">{{ mb_substr($logoText, 0, 1) }}</a>
         <nav class="mt-8 flex flex-col gap-2">
-            @foreach ($nav as [$route, $label, $icon])
+            @foreach (array_merge($nav, $extra) as [$route, $label, $icon])
                 <a href="{{ route($route) }}" data-label="{{ $label }}" aria-label="{{ $label }}"
                    class="rail-item relative grid size-11 place-items-center rounded-xl {{ $isOn($route) ? 'bg-lime/10 text-lime' : 'text-muted hover:bg-white/5 hover:text-head' }}">
                     <x-icon :name="$icon" :size="20" />
                 </a>
             @endforeach
         </nav>
+        <div class="mt-auto flex flex-col gap-2">
+        @can('dashboard')
+            <a href="{{ route('dashboard.index') }}" data-label="{{ __('Dashboard') }}" aria-label="{{ __('Dashboard') }}" class="rail-item relative grid size-11 place-items-center rounded-xl {{ $isOn('dashboard') ? 'bg-lime/10 text-lime' : 'text-muted hover:bg-white/5 hover:text-head' }}">
+                <x-icon name="gauge" :size="20" />
+            </a>
+        @endcan
         @if ($xlr->option('homelink'))
-            <a href="{{ $xlr->option('homelink') }}" data-label="{{ __('Home') }}" aria-label="{{ __('Home') }}" class="rail-item relative mt-auto grid size-11 place-items-center rounded-xl text-muted hover:bg-white/5 hover:text-head" rel="noopener">
+            <a href="{{ $xlr->option('homelink') }}" data-label="{{ __('Home') }}" aria-label="{{ __('Home') }}" class="rail-item relative grid size-11 place-items-center rounded-xl text-muted hover:bg-white/5 hover:text-head" rel="noopener">
                 <x-icon name="home" :size="20" />
             </a>
         @endif
+        </div>
     </aside>
 
     <div class="lg:pl-[72px]">
@@ -72,7 +80,7 @@
                 </details>
 
                 {{-- Search --}}
-                <form data-search data-empty="{{ __('No players found') }}" action="{{ route('players.search') }}" method="get" role="search" class="relative ml-auto min-w-0 flex-1 sm:max-w-[340px]">
+                <form data-search data-empty="{{ __('No players found') }}" action="{{ route('players.search') }}" method="get" role="search" class="relative ml-auto hidden min-w-0 flex-1 sm:block sm:max-w-[340px]">
                     <x-icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                     <input type="search" name="q" autocomplete="off" placeholder="{{ __('Search player') }}" aria-label="{{ __('Search player') }}"
                            class="h-10 w-full rounded-xl border border-line bg-panel pl-9 pr-12 text-sm text-head placeholder:text-muted focus:border-lime/60 focus:outline-none">
@@ -80,20 +88,40 @@
                     <div data-results hidden class="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-xl border border-line bg-panel-2 py-1 shadow-2xl"></div>
                 </form>
 
+                <a href="{{ route('players.search') }}" class="ml-auto grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-muted sm:hidden" aria-label="{{ __('Search player') }}"><x-icon name="search" :size="18" /></a>
                 @if ($connect)
                     <a href="{{ $connect['url'] ?? '#' }}" data-connect="{{ $connect['command'] }}" class="btn btn-lime hidden shrink-0 md:inline-flex" title="{{ $connect['command'] }}">
                         <x-icon name="play" :size="14" /> <span data-label>{{ __('Connect') }}</span>
                     </a>
                 @endif
+
+                @auth
+                    <details data-menu class="relative shrink-0">
+                        <summary class="grid size-10 cursor-pointer list-none place-items-center rounded-xl border border-line bg-panel font-display text-sm font-semibold uppercase text-head hover:border-muted/50 [&::-webkit-details-marker]:hidden" aria-label="{{ __('Account') }}">
+                            {{ mb_substr(auth()->user()->username, 0, 2) }}
+                        </summary>
+                        <div class="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-xl border border-line bg-panel-2 py-1 shadow-2xl">
+                            <div class="border-b border-line px-3 py-2 text-xs text-muted">{{ __('Signed in as') }} <span class="text-head">{{ auth()->user()->username }}</span></div>
+                            <a href="{{ route('account') }}" class="block px-3 py-2 text-sm hover:bg-white/5">{{ __('My account') }}</a>
+                            @can('dashboard')
+                                <a href="{{ route('dashboard.index') }}" class="block px-3 py-2 text-sm hover:bg-white/5">{{ __('Dashboard') }}</a>
+                            @endcan
+                            <form method="post" action="{{ route('logout') }}">@csrf<button class="block w-full px-3 py-2 text-left text-sm text-hot hover:bg-white/5">{{ __('Log out') }}</button></form>
+                        </div>
+                    </details>
+                @else
+                    <a href="{{ route('login') }}" class="btn btn-ghost shrink-0 px-3" aria-label="{{ __('Log in') }}"><x-icon name="user" :size="16" /><span class="hidden sm:inline">{{ __('Log in') }}</span></a>
+                @endauth
             </div>
         </header>
 
         <main class="mx-auto max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:pb-12">
+            @include('partials.flash')
             @yield('content')
         </main>
 
         <footer class="mx-auto hidden max-w-[1400px] px-6 pb-8 text-xs text-muted lg:block">
-            XLRstats · {{ $xlr->game()['name'] ?? '' }}
+            XLRstats · {{ $xlr->game()['name'] ?? '' }} · <a href="{{ route('tos') }}" class="hover:text-head">{{ __('Terms') }}</a>
         </footer>
     </div>
 

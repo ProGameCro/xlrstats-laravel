@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+        // forms that show the check: register, login, reset
+        'forms' => array_filter(array_map('trim', explode(',', (string) env('TURNSTILE_FORMS', 'register,login,reset')))),
+    ],
+
 ];

@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Takes the {server} route parameter, makes it the current server and removes it from the
- * parameters, so controller actions only receive their own ones.
+ * Makes the {server} route parameter the current server and removes it from the parameters,
+ * so controller actions only receive their own ones. Pages without {server} (login, account,
+ * dashboard) use the server visited last, or the first active one.
  */
 class ResolveServer
 {
@@ -22,12 +23,23 @@ class ResolveServer
     public function handle(Request $request, Closure $next): Response
     {
         $route = $request->route();
-        $id = (int) $route->parameter('server');
-        $server = $this->xlr->servers()->first(fn ($s) => (int) $s->id === $id && $s->active);
-        abort_if($server === null, 404);
+        $active = $this->xlr->servers()->filter(fn ($s) => $s->active);
+
+        if ($route->hasParameter('server')) {
+            $id = (int) $route->parameter('server');
+            $server = $active->first(fn ($s) => (int) $s->id === $id);
+            abort_if($server === null, 404);
+            $route->forgetParameter('server');
+            if ($request->hasSession() && $request->session()->get('server_id') !== $server->id) {
+                $request->session()->put('server_id', $server->id);
+            }
+        } else {
+            $id = $request->hasSession() ? (int) $request->session()->get('server_id') : 0;
+            $server = $active->first(fn ($s) => (int) $s->id === $id) ?? $active->first();
+            abort_if($server === null, 503, 'No servers are configured.');
+        }
 
         $this->xlr->setServer($server);
-        $route->forgetParameter('server');
         URL::defaults(['server' => $server->id]);
         View::share(['server' => $server, 'xlr' => $this->xlr]);
 

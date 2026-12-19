@@ -56,6 +56,9 @@
                     </button>
                 @endif
                 <a href="{{ route('online') }}" class="btn btn-ghost">{{ __('Who is online') }} <x-icon name="chevron-right" :size="14" /></a>
+                @if ($xlr->option('show_banlist'))
+                    <a href="{{ route('penalties') }}" class="btn btn-ghost lg:hidden">{{ $xlr->option('show_bans_only') ? __('Banlist') : __('Penalties') }}</a>
+                @endif
             </div>
         </div>
     </section>

@@ -4,23 +4,41 @@ A modern rewrite of [XLRstats](https://github.com/ProGameCro/xlrstats-php8) on L
 It reads the **same databases** as the old CakePHP version, so both can run side by side
 (for example the new one on `beta.xlr.cod4x.org` while the old one stays on `xlr.cod4x.org`).
 
-## Status
+## Features
 
-Phase 1, public pages:
+Public pages:
 
 | Page | URL |
 | --- | --- |
 | Overview: live server, totals, podium, leaderboard, leagues, top weapons and maps, last seen, missing in action | `/{server}` |
 | Leagues with sorting, name filter and paging | `/{server}/leagues/{league?}` |
-| Player profile: rank progress, skill history, weapons, maps, opponents, penalties | `/{server}/players/{id}` |
+| Player profile: rank progress, skill history, weapons, maps, opponents, penalties, linked account | `/{server}/players/{id}` |
 | Head to head | `/{server}/players/{id}/vs/{other}` |
 | Weapons and maps, each with a top player list | `/{server}/weapons`, `/{server}/maps` |
 | Players online, by team | `/{server}/online` |
+| Banlist / penalties (option `show_banlist`, `show_bans_only`) | `/{server}/penalties` |
 | Player search (Ctrl+K, live results) | `/{server}/players/search?q=` |
 
-Old addresses such as `/1/player_stats/view/7`, `/1/weapon_stats/view/3` or `/1/server_players` redirect (301) to the new ones.
+Accounts (existing `users` table, existing passwords keep working):
 
-Next phases: login and registration (on the existing `users` table), then the admin dashboard.
+- Log in with e-mail or username, register, e-mail confirmation, forgotten password (signed links, valid 1 hour,
+  unusable once the password changed), Cloudflare Turnstile on the forms.
+- **My account** (`/account`): profile details (clan tag, Steam, …), change password and **link players**: the user types
+  `!xlrid TOKEN` in game (B3 XLRstats plugin), the player then shows up on the account page and is linked with one click.
+
+Dashboard (`/dashboard`):
+
+| Section | Who |
+| --- | --- |
+| Overview: counts, newest users, mail and Turnstile status, test mail, clear cache | Super Admin (Admins see the overview) |
+| Players: search, hide from the stats, fixed display name | Super Admin, Admin |
+| Servers: add, edit, delete, test the B3 database connection | Super Admin |
+| Options: global options and per server overrides | Super Admin |
+| Users: search, edit e-mail, group, active, confirmed; unlink players; delete | Super Admin |
+
+Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
+
+Old addresses such as `/1/player_stats/view/7`, `/1/weapon_stats/view/3` or `/1/server_players` redirect (301) to the new ones.
 
 ## How it works
 
@@ -32,6 +50,9 @@ Next phases: login and registration (on the existing `users` table), then the ad
 - Leagues, ranks and admin levels live in `config/xlrstats.php`; weapon and map names per game in `resources/games/*.php`.
 - Country flags come from the legacy GeoIP country database in `storage/app/geoip/GeoIP.dat`.
 - Home page queries are cached for a few minutes per server, the live server status for 30 seconds.
+- Mail goes through the Brevo HTTP API (`MAIL_MAILER=brevo`, `BREVO_API_KEY`) or any Laravel mailer (SMTP, …).
+- Security: CSRF on every form, rate limits on login / registration / password reset, security headers, sessions
+  regenerated on login, no `remember_token` column needed.
 - Front-end: Tailwind CSS 4 and a few lines of plain JavaScript, built by Vite. The built files are committed in `public/build`,
   so the server needs **no Node.js**. Fonts are self-hosted.
 
@@ -52,7 +73,7 @@ composer install --no-dev --optimize-autoloader
 
 # 2. Configuration
 cp .env.example .env
-nano .env                      # DB_DATABASE / DB_USERNAME / DB_PASSWORD, APP_URL
+nano .env                      # DB_*, APP_URL, BREVO_API_KEY, MAIL_FROM_ADDRESS, TURNSTILE_*
 php artisan key:generate
 
 # 3. Permissions and caches
@@ -61,6 +82,9 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 ```
+
+The Turnstile keys are the same ones the old site uses (Cloudflare dashboard > Turnstile); add `beta.xlr.cod4x.org`
+to the widget's hostnames. The Brevo key is the one from the old site's mail settings (Brevo > SMTP & API > API keys).
 
 Apache virtual host (`/etc/apache2/sites-available/beta.xlr.cod4x.org.conf`):
 
