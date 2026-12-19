@@ -12,7 +12,9 @@ Public pages:
 | --- | --- |
 | Overview: live server, totals, podium, leaderboard, leagues, top weapons and maps, last seen, missing in action | `/{server}` |
 | Leagues with sorting, name filter and paging | `/{server}/leagues/{league?}` |
-| Player profile: rank progress, skill history, weapons, maps, opponents, penalties, linked account | `/{server}/players/{id}` |
+| Player profile: rank progress, medals, weekly / monthly skill history, play time and sessions, "when he plays" heat map, hit zones, weapons, maps, opponents, names, penalties, linked account with Gravatar | `/{server}/players/{id}` |
+| Hall of fame and wall of shame, best players this week and this month | `/{server}/awards` |
+| Countries: world map and players per country | `/{server}/countries` |
 | Head to head | `/{server}/players/{id}/vs/{other}` |
 | Weapons and maps, each with a top player list | `/{server}/weapons`, `/{server}/maps` |
 | Players online, by team | `/{server}/online` |
@@ -31,12 +33,16 @@ Dashboard (`/dashboard`):
 | Section | Who |
 | --- | --- |
 | Overview: counts, newest users, mail and Turnstile status, test mail, clear cache | Super Admin (Admins see the overview) |
-| Players: search, hide from the stats, fixed display name | Super Admin, Admin |
+| Players: search, hide from the stats, fixed display name; player detail with names, IP addresses, other players on the same IPs, all penalties and linked accounts | Super Admin, Admin |
 | Servers: add, edit, delete, test the B3 database connection | Super Admin |
 | Options: global options and per server overrides | Super Admin |
 | Users: search, edit e-mail, group, active, confirmed; unlink players; delete | Super Admin |
 
 Groups come from the `groups` table: 1 = Super Admin, 2 = Admin, 3 = User.
+
+Languages: English and Croatian (`lang/hr.json`, `lang/hr/validation.php`). The visitor switches with the HR / EN button
+in the top bar (remembered in a cookie); without a choice the browser language decides (hr, bs, sr → Croatian), then
+`APP_LOCALE`.
 
 Old addresses such as `/1/player_stats/view/7`, `/1/weapon_stats/view/3` or `/1/server_players` redirect (301) to the new ones.
 
@@ -49,6 +55,12 @@ Old addresses such as `/1/player_stats/view/7`, `/1/weapon_stats/view/3` or `/1/
   `options`, overridden per server by `server_options`.
 - Leagues, ranks and admin levels live in `config/xlrstats.php`; weapon and map names per game in `resources/games/*.php`.
 - Country flags come from the legacy GeoIP country database in `storage/app/geoip/GeoIP.dat`.
+- Medals (`medals`) and the wall of shame (`shame`) are defined in `config/xlrstats.php`: a stat column or a weapon name
+  pattern and five level thresholds each. The hall of fame is cached for an hour.
+- Weekly / monthly values come from the B3 XLRstats history tables (`xlr_history_weekly`, `xlr_history_monthly`), play
+  time from `xlr_ctime`. Pages work without them and just leave those cards out.
+- The world map (`resources/views/partials/worldmap.blade.php`) is generated once by `node scripts/worldmap.mjs`.
+- Times are shown in `APP_TIMEZONE` (default `Europe/Zagreb`).
 - Home page queries are cached for a few minutes per server, the live server status for 30 seconds.
 - Mail goes through the Brevo HTTP API (`MAIL_MAILER=brevo`, `BREVO_API_KEY`) or any Laravel mailer (SMTP, …).
 - Security: CSRF on every form, rate limits on login / registration / password reset, security headers, sessions
@@ -81,6 +93,9 @@ chown -R www-data:www-data storage bootstrap/cache
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+
+# 4. Health check: config, databases, B3 tables and every page (exit code 1 on a failure)
+php artisan xlr:check
 ```
 
 The Turnstile keys are the same ones the old site uses (Cloudflare dashboard > Turnstile); add `beta.xlr.cod4x.org`
@@ -120,6 +135,7 @@ cd /var/www/xlrstats-laravel
 git pull
 composer install --no-dev --optimize-autoloader
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan xlr:check
 ```
 
 ## Development

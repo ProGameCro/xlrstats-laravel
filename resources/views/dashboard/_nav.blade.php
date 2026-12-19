@@ -13,7 +13,7 @@
 <div class="scroll-x -mx-4 mt-4 px-4">
     <nav class="flex w-max gap-2">
         @foreach ($items as [$route, $label, $icon])
-            @php $base = preg_replace('/\.(index|edit|create)$/', '', $route); @endphp
+            @php $base = $route === 'dashboard.index' ? $route : preg_replace('/\.(index|edit|create)$/', '', $route); @endphp
             <a href="{{ route($route) }}" class="pill {{ $current === $route || str_starts_with($current, $base . '.') ? 'on' : '' }}"><x-icon :name="$icon" :size="14" /> {{ $label }}</a>
         @endforeach
     </nav>

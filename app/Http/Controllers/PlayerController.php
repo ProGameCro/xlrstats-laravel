@@ -25,6 +25,11 @@ class PlayerController extends Controller
             'history' => $stats->playerHistory($p->client_id),
             'penalties' => $xlr->option('show_banlist') ? $stats->playerPenalties($p->client_id) : [],
             'owner' => $stats->owner($p->id),
+            'medals' => $stats->playerMedals($p),
+            'hitZones' => $stats->hitZones($p->id),
+            'activity' => $stats->activity((int) $p->client_id),
+            'aliases' => $stats->aliases((int) $p->client_id),
+            'historyMonthly' => $stats->playerHistoryMonthly((int) $p->client_id),
         ]);
     }
 

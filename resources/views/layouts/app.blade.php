@@ -6,7 +6,8 @@
         ['maps', __('Maps'), 'map'],
         ['online', __('Online'), 'users'],
     ];
-    $extra = $xlr->option('show_banlist') ? [['penalties', $xlr->option('show_bans_only') ? __('Banlist') : __('Penalties'), 'shield']] : [];
+    $extra = [['awards', __('Hall of fame'), 'medal'], ['countries', __('Countries'), 'globe']];
+    $extra = array_merge($extra, $xlr->option('show_banlist') ? [['penalties', $xlr->option('show_bans_only') ? __('Banlist') : __('Penalties'), 'shield']] : []);
     $current = request()->route()?->getName() ?? '';
     $isOn = fn ($name) => $current === $name || str_starts_with($current, $name . '.');
     $online = (int) ($live['OnlinePlayers'] ?? 0);
@@ -94,6 +95,9 @@
                         <x-icon name="play" :size="14" /> <span data-label>{{ __('Connect') }}</span>
                     </a>
                 @endif
+
+                @php $otherLocale = app()->getLocale() === 'hr' ? 'en' : 'hr'; @endphp
+                <a href="{{ route('locale', $otherLocale) }}" hreflang="{{ $otherLocale }}" rel="nofollow" class="grid h-10 shrink-0 place-items-center rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold uppercase tracking-wide text-muted hover:text-head" title="{{ \App\Http\Middleware\SetLocale::LOCALES[$otherLocale] }}" aria-label="{{ __('Language') }}: {{ \App\Http\Middleware\SetLocale::LOCALES[$otherLocale] }}">{{ $otherLocale }}</a>
 
                 @auth
                     <details data-menu class="relative shrink-0">

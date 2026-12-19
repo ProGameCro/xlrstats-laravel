@@ -15,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['server' => \App\Http\Middleware\ResolveServer::class]);
         // Behind Cloudflare / a reverse proxy: trust X-Forwarded-* (client IP, https).
         $middleware->trustProxies(at: '*');
-        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);
+        $middleware->web(append: [\App\Http\Middleware\SetLocale::class, \App\Http\Middleware\SecurityHeaders::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('account'));
     })

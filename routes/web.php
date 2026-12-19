@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AwardController;
 use App\Http\Controllers\Dashboard;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeagueController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\OnlineController;
 use App\Http\Controllers\PenaltyController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\WeaponController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'root'])->name('root');
@@ -43,6 +45,7 @@ Route::middleware('server')->group(function () {
     Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'can:dashboard'])->group(function () {
         Route::get('/', [Dashboard\DashboardController::class, 'index'])->name('index');
         Route::get('/players', [Dashboard\PlayerController::class, 'index'])->name('players');
+        Route::get('/players/{player}', [Dashboard\PlayerController::class, 'show'])->whereNumber('player')->name('players.show');
         Route::put('/players/{player}', [Dashboard\PlayerController::class, 'update'])->whereNumber('player')->name('players.update');
 
         Route::middleware('can:admin')->group(function () {
@@ -59,6 +62,14 @@ Route::middleware('server')->group(function () {
         });
     });
 });
+
+Route::get('/lang/{locale}', function (Request $request, string $locale) {
+    abort_unless(isset(\App\Http\Middleware\SetLocale::LOCALES[$locale]), 404);
+    $back = url()->previous();
+
+    return redirect()->to(str_starts_with($back, url('/')) ? $back : url('/'))
+        ->withCookie(cookie()->forever('locale', $locale, httpOnly: true, sameSite: 'lax'));
+})->name('locale');
 
 Route::prefix('{server}')->whereNumber('server')->middleware('server')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -77,6 +88,8 @@ Route::prefix('{server}')->whereNumber('server')->middleware('server')->group(fu
 
     Route::get('/online', [OnlineController::class, 'index'])->name('online');
     Route::get('/penalties', [PenaltyController::class, 'index'])->name('penalties');
+    Route::get('/awards', [AwardController::class, 'index'])->name('awards');
+    Route::get('/countries', [AwardController::class, 'countries'])->name('countries');
 
     // Old XLRstats (CakePHP) addresses keep working.
     Route::get('/pages/home', fn () => redirect()->route('home', [], 301));

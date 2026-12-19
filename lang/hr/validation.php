@@ -1,0 +1,57 @@
+<?php
+
+// Croatian validation messages for the rules XLRstats uses; anything else falls back to English.
+return [
+    'accepted' => 'Polje :attribute mora biti prihvaćeno.',
+    'boolean' => 'Polje :attribute mora biti da ili ne.',
+    'confirmed' => 'Potvrda polja :attribute se ne podudara.',
+    'current_password' => 'Lozinka nije ispravna.',
+    'email' => 'Polje :attribute mora biti ispravna e-mail adresa.',
+    'exists' => 'Odabrano polje :attribute nije ispravno.',
+    'in' => 'Odabrano polje :attribute nije ispravno.',
+    'integer' => 'Polje :attribute mora biti cijeli broj.',
+    'max' => [
+        'numeric' => 'Polje :attribute ne smije biti veće od :max.',
+        'string' => 'Polje :attribute ne smije imati više od :max znakova.',
+        'array' => 'Polje :attribute ne smije imati više od :max stavki.',
+        'file' => 'Datoteka :attribute ne smije biti veća od :max kilobajta.',
+    ],
+    'min' => [
+        'numeric' => 'Polje :attribute mora biti najmanje :min.',
+        'string' => 'Polje :attribute mora imati najmanje :min znakova.',
+        'array' => 'Polje :attribute mora imati najmanje :min stavki.',
+        'file' => 'Datoteka :attribute mora imati najmanje :min kilobajta.',
+    ],
+    'numeric' => 'Polje :attribute mora biti broj.',
+    'regex' => 'Format polja :attribute nije ispravan.',
+    'required' => 'Polje :attribute je obavezno.',
+    'size' => [
+        'numeric' => 'Polje :attribute mora biti :size.',
+        'string' => 'Polje :attribute mora imati :size znakova.',
+        'array' => 'Polje :attribute mora imati :size stavki.',
+        'file' => 'Datoteka :attribute mora imati :size kilobajta.',
+    ],
+    'string' => 'Polje :attribute mora biti tekst.',
+    'unique' => 'Ova vrijednost polja :attribute je već zauzeta.',
+    'url' => 'Polje :attribute mora biti ispravan URL.',
+
+    'attributes' => [
+        'username' => 'korisničko ime',
+        'email' => 'e-mail',
+        'login' => 'korisničko ime ili e-mail',
+        'password' => 'lozinka',
+        'current_password' => 'trenutna lozinka',
+        'password_confirmation' => 'ponovljena lozinka',
+        'name' => 'ime',
+        'fixed_name' => 'fiksno ime',
+        'terms' => 'uvjeti korištenja',
+        'tos' => 'uvjeti korištenja',
+        'token' => 'token',
+        'dbhost' => 'host baze',
+        'dbuser' => 'korisnik baze',
+        'dbpass' => 'lozinka baze',
+        'dbname' => 'naziv baze',
+        'group_id' => 'grupa',
+        'value' => 'vrijednost',
+    ],
+];

@@ -13,33 +13,27 @@
     $maxWeapon = max(1, (int) ($weapons[0]->kills ?? 1));
     $maxMap = max(1, (int) collect($maps)->max('kills'));
 
-    // skill history sparkline
-    $points = collect($history)->pluck('skill')->map(fn ($v) => (float) $v)->all();
-    $spark = null;
-    if (count($points) > 1) {
-        $min = min($points); $max = max($points); $range = max(1, $max - $min);
-        $w = 600; $h = 120; $n = count($points) - 1;
-        $coords = [];
-        foreach ($points as $i => $v) {
-            $coords[] = round($i / $n * $w, 1) . ',' . round($h - 8 - ($v - $min) / $range * ($h - 16), 1);
-        }
-        $spark = ['line' => implode(' ', $coords), 'area' => '0,' . $h . ' ' . implode(' ', $coords) . ' ' . $w . ',' . $h, 'w' => $w, 'h' => $h, 'min' => $min, 'max' => $max];
-    }
+    $days = array_map(fn ($i) => \Illuminate\Support\Carbon::create(2024, 1, 1)->addDays($i)->translatedFormat('D'), range(0, 6));
+    $earned = collect($medals)->where('level', '>', 0)->count();
 @endphp
 
 {{-- Header --}}
 <section class="card relative overflow-hidden">
     <div class="pointer-events-none absolute -left-24 -top-24 size-80 rounded-full blur-3xl" style="background: {{ ($league['color'] ?? '') ?: '#c4f03c' }}22"></div>
     <div class="card-pad relative flex flex-col gap-5 sm:flex-row sm:items-center">
-        <div class="grid size-20 shrink-0 place-items-center rounded-2xl border border-line bg-panel-2 sm:size-24">
+        <div class="relative grid size-20 shrink-0 place-items-center rounded-2xl border border-line bg-panel-2 sm:size-24">
             <img src="{{ asset($rank['image']) }}" alt="{{ $rank['name'] }}" class="size-14 object-contain sm:size-16">
+            @if ($owner)
+                <img src="{{ $owner['avatar'] }}" alt="" class="absolute inset-0 size-full rounded-2xl object-cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+                <img src="{{ asset($rank['image']) }}" alt="" class="absolute -bottom-2 -right-2 size-8 rounded-lg border border-line bg-panel-2 object-contain p-0.5" onerror="this.remove()">
+            @endif
         </div>
         <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-muted"><img src="{{ asset('img/flags/' . $cc . '.gif') }}" alt="" width="16" height="11" onerror="this.remove()"> {{ $country }}</span>
-                <span class="rounded-md border border-line px-2 py-0.5 text-muted">{{ $level['name'] }}</span>
+                <span class="rounded-md border border-line px-2 py-0.5 text-muted">{{ __($level['name']) }}</span>
                 @if ($league)
-                    <a href="{{ route('leagues', ['league' => $leagueId]) }}" class="rounded-md px-2 py-0.5 font-semibold text-page" style="background: {{ $league['color'] ?: '#c4f03c' }}">{{ $league['name'] }}{{ $position ? ' · #' . $position : '' }}</a>
+                    <a href="{{ route('leagues', ['league' => $leagueId]) }}" class="rounded-md px-2 py-0.5 font-semibold text-page" style="background: {{ $league['color'] ?: '#c4f03c' }}">{{ __($league['name']) }}{{ $position ? ' · #' . $position : '' }}</a>
                 @endif
             </div>
             <h1 class="mt-2 truncate text-3xl font-semibold sm:text-4xl">{{ $name }}</h1>
@@ -71,44 +65,112 @@
     <x-kpi :label="__('Best streak')" :value="number_format($p->winstreak)" :hint="__('worst :n', ['n' => number_format(abs((int) $p->losestreak))])" />
     <x-kpi :label="__('Rounds')" :value="number_format($p->rounds)" />
     <x-kpi :label="__('Teamkills')" :value="number_format($p->teamkills)" :hint="__(':n teamdeaths', ['n' => number_format($p->teamdeaths)])" />
-    <x-kpi :label="__('Connections')" :value="number_format($p->connections)" :hint="__('since :d', ['d' => date('M Y', (int) $p->time_add)])" />
+    <x-kpi :label="__('Connections')" :value="number_format($p->connections)" :hint="__('since :d', ['d' => \Illuminate\Support\Carbon::createFromTimestamp((int) $p->time_add)->translatedFormat('M Y')])" />
 </div>
+
+{{-- Medals --}}
+<section class="card card-pad mt-4">
+    <h2 class="card-title"><x-icon name="trophy" class="text-lime" /> {{ __('Medals') }} <small>{{ __(':n of :t earned', ['n' => $earned, 't' => count($medals)]) }}</small></h2>
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        @foreach ($medals as $m)
+            <div class="rounded-xl border border-line bg-page p-3 text-center {{ $m['level'] ? '' : 'opacity-60' }}" title="{{ __($m['description']) }}">
+                <img src="{{ asset('img/medals/' . ($m['level'] ? 'shinymedals' : 'silhouettes') . '/' . $m['image'] . '.png') }}" alt="" class="mx-auto h-16 w-auto object-contain" loading="lazy">
+                <div class="mt-2 truncate text-sm font-semibold text-head">{{ __($m['name']) }}</div>
+                <div class="text-[11px] text-muted">{{ $m['level'] ? __('Level :l', ['l' => Xlr::roman($m['level'])]) : __('Not yet') }} · {{ number_format($m['value']) }}</div>
+                <div class="bar mt-2"><span style="width: {{ $m['percent'] }}%"></span></div>
+                <div class="mt-1 text-[10px] text-muted">{{ $m['next'] ? __('next at :n', ['n' => number_format($m['next'])]) : __('max level') }}</div>
+            </div>
+        @endforeach
+    </div>
+</section>
 
 <div class="mt-4 grid gap-4 lg:grid-cols-12">
     {{-- Skill history --}}
-    <section class="card card-pad lg:col-span-8">
-        <h2 class="card-title"><x-icon name="activity" class="text-lime" /> {{ __('Skill history') }} <small>{{ __('last :n weeks', ['n' => count($points)]) }}</small></h2>
-        @if ($spark)
-            <svg viewBox="0 0 {{ $spark['w'] }} {{ $spark['h'] }}" preserveAspectRatio="none" class="mt-4 h-32 w-full" role="img" aria-label="{{ __('Skill history') }}">
-                <defs><linearGradient id="sk" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c4f03c" stop-opacity=".28"/><stop offset="1" stop-color="#c4f03c" stop-opacity="0"/></linearGradient></defs>
-                <polygon points="{{ $spark['area'] }}" fill="url(#sk)"/>
-                <polyline points="{{ $spark['line'] }}" fill="none" stroke="#c4f03c" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-            </svg>
-            <div class="mt-2 flex justify-between text-xs text-muted tabular-nums"><span>{{ __('low :n', ['n' => number_format($spark['min'])]) }}</span><span>{{ __('high :n', ['n' => number_format($spark['max'])]) }}</span></div>
-        @else
-            <p class="mt-4 text-sm text-muted">{{ __('Not enough weekly history yet.') }}</p>
-        @endif
+    <section class="card card-pad lg:col-span-8" data-tabs>
+        <h2 class="card-title"><x-icon name="activity" class="text-lime" /> {{ __('Skill history') }}
+            <span class="ml-auto flex gap-1.5">
+                <button type="button" data-tab="weekly" class="pill on px-2.5 py-1 text-xs">{{ __('Weekly') }}</button>
+                <button type="button" data-tab="monthly" class="pill px-2.5 py-1 text-xs">{{ __('Monthly') }}</button>
+            </span>
+        </h2>
+        <div data-panel="weekly"><x-spark id="skw" :values="collect($history)->pluck('skill')->all()" /></div>
+        <div data-panel="monthly" hidden><x-spark id="skm" :values="collect($historyMonthly)->pluck('skill')->all()" /></div>
     </section>
 
-    {{-- Seen --}}
+    {{-- Facts --}}
     <section class="card card-pad lg:col-span-4">
         <h2 class="card-title"><x-icon name="clock" class="text-lime" /> {{ __('Activity') }}</h2>
         <dl class="mt-4 space-y-3 text-sm">
             <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('First seen') }}</dt><dd class="text-head">{{ date('Y-m-d', (int) $p->time_add) }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Last seen') }}</dt><dd class="text-head">{{ \Illuminate\Support\Carbon::createFromTimestamp($p->time_edit)->diffForHumans() }}</dd></div>
+            @if ($activity)
+                <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Play time') }}</dt><dd class="text-head tabular-nums">{{ Xlr::duration($activity['total']) }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Sessions') }}</dt><dd class="text-head tabular-nums">{{ number_format($activity['sessions']) }} · Ø {{ Xlr::duration($activity['average']) }}</dd></div>
+            @endif
             <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Current streak') }}</dt><dd class="text-head tabular-nums">{{ number_format($p->curstreak) }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Kills per round') }}</dt><dd class="text-head tabular-nums">{{ $p->rounds ? number_format($p->kills / $p->rounds, 1) : '–' }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Assist skill') }}</dt><dd class="text-head tabular-nums">{{ number_format($p->assistskill, 1) }}</dd></div>
         </dl>
     </section>
+
+    {{-- When does the player play --}}
+    @if ($activity)
+        <section class="card card-pad lg:col-span-7">
+            <h2 class="card-title"><x-icon name="flame" class="text-lime" /> {{ __('When :name plays', ['name' => $name]) }} <small>{{ __('last 180 days') }}</small></h2>
+            <div class="scroll-x mt-4">
+                <div class="min-w-[520px]">
+                    @foreach ($activity['heat'] as $d => $hours)
+                        <div class="flex items-center gap-1 py-0.5">
+                            <span class="w-9 shrink-0 text-[11px] text-muted">{{ __($days[$d]) }}</span>
+                            @foreach ($hours as $h => $minutes)
+                                <span class="h-4 flex-1 rounded-[3px] {{ $minutes > 0 ? 'bg-lime' : 'bg-line/70' }}" @if ($minutes > 0) style="opacity: {{ round(0.2 + 0.8 * $minutes / $activity['max'], 2) }}" @endif title="{{ __($days[$d]) }} {{ sprintf('%02d:00', $h) }} · {{ round($minutes) }} min"></span>
+                            @endforeach
+                        </div>
+                    @endforeach
+                    <div class="flex gap-1 pl-10 text-[10px] text-muted">
+                        @for ($h = 0; $h < 24; $h++)<span class="flex-1">{{ $h % 6 === 0 ? sprintf('%02d', $h) : '' }}</span>@endfor
+                    </div>
+                </div>
+            </div>
+            <h3 class="mt-5 text-[13px] font-semibold text-head">{{ __('Last sessions') }}</h3>
+            <ul class="mt-2 divide-y divide-line/60 text-sm">
+                @foreach ($activity['last'] as $session)
+                    <li class="flex justify-between gap-3 py-1.5">
+                        <span class="text-muted">{{ \Illuminate\Support\Carbon::createFromTimestamp($session->came)->timezone(config('app.timezone'))->format('Y-m-d H:i') }}</span>
+                        <span class="tabular-nums text-head">{{ Xlr::duration(max(0, (int) $session->gone - (int) $session->came)) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Hit zones --}}
+    @if (count($hitZones))
+        <section class="card card-pad {{ $activity ? 'lg:col-span-5' : 'lg:col-span-12' }}">
+            <h2 class="card-title"><x-icon name="target" class="text-hot" /> {{ __('Hit zones') }}</h2>
+            <div class="mt-4 flex items-center justify-around gap-4">
+                <figure class="text-center"><x-body :zones="$hitZones" field="kills" class="h-52 w-auto sm:h-60" /><figcaption class="mt-1 text-xs text-muted">{{ __('Where :name hits', ['name' => $name]) }}</figcaption></figure>
+                <figure class="text-center"><x-body :zones="$hitZones" field="deaths" color="#ff5d5d" class="h-52 w-auto sm:h-60" /><figcaption class="mt-1 text-xs text-muted">{{ __('Where :name gets hit', ['name' => $name]) }}</figcaption></figure>
+            </div>
+            @php $hzKills = max(1, collect($hitZones)->sum('kills')); @endphp
+            <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                @foreach (array_slice($hitZones, 0, 8) as $z)
+                    <li class="flex justify-between gap-2"><span class="truncate text-muted">{{ __(ucwords(str_replace('_', ' ', strtolower($z->name)))) }}</span><span class="tabular-nums text-head">{{ number_format($z->kills / $hzKills * 100, 1) }}%</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </div>
 
 {{-- Weapons / maps / opponents --}}
 <section class="card mt-4" data-tabs>
-    <div class="scroll-x flex gap-2 border-b border-line p-3 sm:p-4">
+    <div class="scroll-x flex gap-2 [&>*]:shrink-0 border-b border-line p-3 sm:p-4">
         <button type="button" data-tab="weapons" class="pill on"><x-icon name="crosshair" :size="14" /> {{ __('Weapons') }} <span class="opacity-60">{{ count($weapons) }}</span></button>
         <button type="button" data-tab="maps" class="pill"><x-icon name="map" :size="14" /> {{ __('Maps') }} <span class="opacity-60">{{ count($maps) }}</span></button>
         <button type="button" data-tab="opponents" class="pill"><x-icon name="swords" :size="14" /> {{ __('Opponents') }} <span class="opacity-60">{{ count($opponents) }}</span></button>
+        @if (count($aliases))
+            <button type="button" data-tab="names" class="pill"><x-icon name="user" :size="14" /> {{ __('Names') }} <span class="opacity-60">{{ count($aliases) }}</span></button>
+        @endif
         @if (count($penalties))
             <button type="button" data-tab="penalties" class="pill"><x-icon name="shield" :size="14" /> {{ __('Penalties') }} <span class="opacity-60">{{ count($penalties) }}</span></button>
         @endif
@@ -171,6 +233,24 @@
             </tbody>
         </table>
     </div>
+
+    @if (count($aliases))
+        <div data-panel="names" class="scroll-x" hidden>
+            <table class="table-x">
+                <thead><tr><th>{{ __('Name') }}</th><th class="num">{{ __('Used') }}</th><th class="num hidden sm:table-cell">{{ __('First used') }}</th><th class="num">{{ __('Last used') }}</th></tr></thead>
+                <tbody>
+                @foreach ($aliases as $a)
+                    <tr>
+                        <td class="text-head">{{ Xlr::stripColors($a->alias) }}</td>
+                        <td class="num">{{ number_format($a->num_used) }}×</td>
+                        <td class="num hidden text-muted sm:table-cell">{{ date('Y-m-d', (int) $a->time_add) }}</td>
+                        <td class="num text-muted">{{ date('Y-m-d', (int) $a->time_edit) }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
 
     @if (count($penalties))
         <div data-panel="penalties" class="scroll-x" hidden>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Stats;
 use App\Support\Xlr;
 use Illuminate\Http\Request;
@@ -30,6 +31,28 @@ class PlayerController extends Controller
             'servers' => $xlr->servers(),
             'players' => $query->orderByDesc('s.skill')->paginate(30)->withQueryString(),
             'q' => $q,
+        ]);
+    }
+
+    /** Everything a moderator needs about one player: names, IPs, shared IPs, penalties, accounts. */
+    public function show(Request $request, Xlr $xlr, Stats $stats, int $player)
+    {
+        $server = $this->server($request, $xlr);
+        $p = $stats->player($player);
+        abort_if($p === null, 404);
+        $client = $xlr->b3()->table($xlr->table('clients'))->where('id', $p->client_id)->first();
+        $ips = $stats->ipAliases($p->client_id);
+
+        return view('dashboard.player', [
+            'current' => $server,
+            'player' => $p,
+            'client' => $client,
+            'aliases' => $stats->aliases($p->client_id, 100),
+            'ips' => $ips,
+            'shared' => $stats->sharedIpClients($p->client_id, array_merge([$client->ip ?? ''], array_column($ips, 'ip'))),
+            'penalties' => $stats->allPenalties($p->client_id),
+            'accounts' => User::query()->whereIn('id', fn ($q) => $q->select('user_id')->from('user_soldiers')
+                ->where('server_id', $server->id)->where('playerstats_id', $p->id))->get(),
         ]);
     }
 

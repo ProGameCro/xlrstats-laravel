@@ -132,7 +132,7 @@
             <a href="{{ route('leagues', ['league' => $id]) }}" class="card card-pad group relative overflow-hidden hover:border-muted/40">
                 <span class="absolute inset-y-0 left-0 w-1" style="background: {{ $league['color'] ?: '#c4f03c' }}"></span>
                 <div class="flex items-center justify-between">
-                    <div class="font-display font-semibold text-head group-hover:text-lime">{{ $league['name'] }}</div>
+                    <div class="font-display font-semibold text-head group-hover:text-lime">{{ __($league['name']) }}</div>
                     <span class="text-xs tabular-nums text-muted">{{ number_format($leagueSizes[$id] ?? 0) }}</span>
                 </div>
                 <div class="mt-0.5 text-[11px] text-muted">{{ number_format($league['min']) }}{{ $league['max'] < 1000000 ? '–' . number_format($league['max']) : '+' }} {{ __('skill') }}</div>
@@ -176,6 +176,28 @@
             @endforelse
         </div>
     </section>
+
+    {{-- This week --}}
+    @if ($week && count($week['players']))
+        <section class="card card-pad lg:col-span-12">
+            <h2 class="card-title"><x-icon name="flame" class="text-lime" /> {{ __('Best this week') }} <small><a href="{{ route('awards') }}" class="link">{{ __('Hall of fame') }}</a></small></h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                @foreach ($week['players'] as $i => $p)
+                    <a href="{{ route('players.show', ['player' => $p->id]) }}" class="group rounded-xl border border-line bg-page p-3 hover:border-muted/40">
+                        <div class="flex items-center justify-between text-xs text-muted"><span>#{{ $i + 1 }}</span><span class="{{ $p->gain_skill >= 0 ? 'text-lime' : 'text-hot' }}">{{ $p->gain_skill >= 0 ? '+' : '' }}{{ number_format($p->gain_skill, 1) }} {{ __('skill') }}</span></div>
+                        <div class="mt-1 truncate font-semibold text-head group-hover:text-lime">{{ Xlr::playerName($p->name, $p->fixed_name) }}</div>
+                        <div class="text-xs text-muted">+{{ number_format($p->gain_kills) }} {{ __('kills') }}</div>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @else
+        <a href="{{ route('awards') }}" class="card card-pad group flex items-center gap-4 hover:border-muted/40 lg:col-span-12">
+            <img src="{{ asset('img/medals/shinymedals/xlr_pro_killstreak.png') }}" alt="" class="h-12 w-auto">
+            <div><div class="font-display font-semibold text-head group-hover:text-lime">{{ __('Hall of fame') }}</div><div class="text-sm text-muted">{{ __('The best of every category: headshots, knives, snipers, streaks and more.') }}</div></div>
+            <x-icon name="chevron-right" class="ml-auto text-muted" />
+        </a>
+    @endif
 
     {{-- Last seen --}}
     <section class="card card-pad {{ count($mia) ? 'lg:col-span-6' : 'lg:col-span-12' }}">

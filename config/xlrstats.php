@@ -475,4 +475,32 @@ return array (
       'name' => 'Guest',
     ),
   ),
+  // Medals: what counts, the levels (I..V) and the image in public/img/medals/{shinymedals,silhouettes}.
+  // 'weapons' is a regular expression on the weapon key (works for all games), 'stat' a player value.
+  'medals' =>
+  array (
+    'default' => array ('name' => 'Soldier', 'description' => 'Kills in total', 'stat' => 'kills', 'levels' => array (100, 500, 1000, 2500, 5000), 'image' => 'xlr_pro_default'),
+    'headshots' => array ('name' => 'Headhunter', 'description' => 'Kills with a hit in the head', 'stat' => 'headshots', 'levels' => array (25, 100, 250, 500, 1000), 'image' => 'xlr_pro_headshots'),
+    'killstreak' => array ('name' => 'Unstoppable', 'description' => 'Best kill streak', 'stat' => 'winstreak', 'levels' => array (5, 10, 15, 20, 30), 'image' => 'xlr_pro_killstreak'),
+    'rounds' => array ('name' => 'Veteran', 'description' => 'Rounds played', 'stat' => 'rounds', 'levels' => array (10, 50, 100, 250, 500), 'image' => 'xlr_pro_rounds'),
+    'knives' => array ('name' => 'Knife Fighter', 'description' => 'Knife and melee kills', 'weapons' => '/^(knife|mod_melee|melee|bayonet|ut_weapon_knife|ut_mod_knife)/i', 'levels' => array (10, 50, 100, 250, 500), 'image' => 'xlr_pro_knives'),
+    'sniper' => array ('name' => 'Sharpshooter', 'description' => 'Sniper rifle kills', 'weapons' => '/(m40a3|remington700|dragunov|barrett|m21_|aw50|_scoped|springfield|sniper|ut_weapon_sr8|psg1|l96|wa2000|cheytac|intervention|ptrs41|svt40|type99_rifle_scoped)/i', 'levels' => array (25, 100, 250, 500, 1000), 'image' => 'xlr_pro_sniper'),
+    'nade' => array ('name' => 'Grenadier', 'description' => 'Grenade kills', 'weapons' => '/(frag_grenade|fraggrenade|mk1britishfrag|stielhandgranate|rgd-33russianfrag|m2fraggrenade|ut_weapon_grenade_he|ut_mod_he|hegrenade|^grenade)/i', 'levels' => array (25, 100, 250, 500, 1000), 'image' => 'xlr_pro_nade'),
+    'pistol' => array ('name' => 'Gunslinger', 'description' => 'Pistol kills', 'weapons' => '/(beretta|colt45|^usp|deserteagle|tt30|luger|webley|walther|nagant_revolver|ut_weapon_deagle|ut_weapon_beretta|ut_weapon_glock|ut_weapon_colt|ut_weapon_magnum|glock|^m9|magnum|tokarev|357)/i', 'levels' => array (25, 100, 250, 500, 1000), 'image' => 'xlr_pro_pistol'),
+    'c4' => array ('name' => 'Demolition', 'description' => 'C4 kills', 'weapons' => '/^(c4|satchel)/i', 'levels' => array (5, 25, 50, 100, 250), 'image' => 'xlr_pro_c4'),
+    'claymore' => array ('name' => 'Trapper', 'description' => 'Claymore kills', 'weapons' => '/claymore/i', 'levels' => array (5, 25, 50, 100, 250), 'image' => 'xlr_pro_claymore'),
+    'bouncing_betty' => array ('name' => 'Minesweeper', 'description' => 'Mine kills', 'weapons' => '/(landmine|bouncingbetty|mine_bouncing|tabun|sticky)/i', 'levels' => array (5, 25, 50, 100, 250), 'image' => 'xlr_pro_bouncing_betty'),
+    'firestarter' => array ('name' => 'Firestarter', 'description' => 'Flame and molotov kills', 'weapons' => '/(flame|molotov|napalm)/i', 'levels' => array (5, 25, 50, 100, 250), 'image' => 'xlr_pro_firestarter'),
+  ),
+  // Wall of shame: the worst in each category (hall of fame page).
+  'shame' =>
+  array (
+    'deaths' => array ('name' => 'Cannon Fodder', 'description' => 'Most deaths', 'stat' => 'deaths', 'image' => 'xlr_shame_deaths'),
+    'teamkills' => array ('name' => 'Traitor', 'description' => 'Most teamkills', 'stat' => 'teamkills', 'image' => 'xlr_shame_teamkills'),
+    'teamdeaths' => array ('name' => 'Friendly Target', 'description' => 'Most killed by teammates', 'stat' => 'teamdeaths', 'image' => 'xlr_shame_teamdeaths'),
+    'losestreak' => array ('name' => 'Bad Day', 'description' => 'Longest losing streak', 'stat' => 'losestreak', 'image' => 'xlr_shame_loosestreak'),
+    'knives' => array ('name' => 'Sliced', 'description' => 'Most deaths by knife', 'weapons' => '/^(knife|mod_melee|melee|bayonet|ut_weapon_knife|ut_mod_knife)/i', 'image' => 'xlr_shame_knives'),
+    'nade' => array ('name' => 'Shrapnel Magnet', 'description' => 'Most deaths by grenade', 'weapons' => '/(frag_grenade|fraggrenade|mk1britishfrag|stielhandgranate|ut_weapon_grenade_he|ut_mod_he|hegrenade|^grenade)/i', 'image' => 'xlr_shame_nade'),
+    'sniper' => array ('name' => 'Sitting Duck', 'description' => 'Most deaths by sniper', 'weapons' => '/(m40a3|remington700|dragunov|barrett|m21_|aw50|_scoped|springfield|sniper|ut_weapon_sr8|psg1|l96)/i', 'image' => 'xlr_shame_sniper'),
+  ),
 );

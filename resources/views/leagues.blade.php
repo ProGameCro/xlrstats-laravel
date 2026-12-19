@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $leagueInfo['name'] ?? __('Leaderboard')])
+@extends('layouts.app', ['title' => isset($leagueInfo['name']) ? __($leagueInfo['name']) : __('Leaderboard')])
 
 @section('content')
 @php $leagues = config('xlrstats.leagues'); $offset = $players->firstItem() ?: 1; @endphp
@@ -6,8 +6,8 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <div class="kicker">{{ __('Leagues') }}</div>
-        <h1 class="mt-1 text-2xl font-semibold sm:text-3xl">{{ $leagueInfo['name'] ?? __('Leaderboard') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-muted">{{ $leagueInfo['description'] ?? __('All ranked players of the server, by skill.') }}</p>
+        <h1 class="mt-1 text-2xl font-semibold sm:text-3xl">{{ isset($leagueInfo['name']) ? __($leagueInfo['name']) : __('Leaderboard') }}</h1>
+        <p class="mt-1 max-w-2xl text-sm text-muted">{{ isset($leagueInfo['description']) ? __($leagueInfo['description']) : __('All ranked players of the server, by skill.') }}</p>
     </div>
     <form method="get" class="relative w-full sm:w-72">
         <input type="hidden" name="sort" value="{{ $sort }}"><input type="hidden" name="dir" value="{{ $dir }}">
@@ -22,7 +22,7 @@
         @foreach ($leagues as $id => $l)
             <a href="{{ route('leagues', ['league' => $id]) }}" class="pill {{ $league === $id ? 'on' : '' }}">
                 @if ($l['color'])<span class="size-2 rounded-full" style="background: {{ $l['color'] }}"></span>@endif
-                {{ $l['name'] }} <span class="tabular-nums opacity-60">{{ number_format($leagueSizes[$id] ?? 0) }}</span>
+                {{ __($l['name']) }} <span class="tabular-nums opacity-60">{{ number_format($leagueSizes[$id] ?? 0) }}</span>
             </a>
         @endforeach
     </div>

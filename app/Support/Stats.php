@@ -369,13 +369,335 @@ class Stats
     {
         $row = \Illuminate\Support\Facades\DB::table('user_soldiers as us')->join('users as u', 'u.id', '=', 'us.user_id')
             ->where('us.server_id', $this->xlr->serverId())->where('us.playerstats_id', $playerId)->where('u.active', 1)
-            ->first(['u.id', 'u.username']);
+            ->first(['u.id', 'u.username', 'u.email']);
         if (! $row) {
             return null;
         }
         $details = \Illuminate\Support\Facades\DB::table('user_details')->where('user_id', $row->id)
             ->whereIn('field', ['User.clan_tag', 'User.steam_account', 'User.twitter'])->pluck('value', 'field');
 
-        return ['username' => $row->username, 'clan_tag' => (string) ($details['User.clan_tag'] ?? ''), 'steam' => (string) ($details['User.steam_account'] ?? ''), 'twitter' => (string) ($details['User.twitter'] ?? '')];
+        return ['username' => $row->username, 'avatar' => 'https://www.gravatar.com/avatar/' . md5(strtolower(trim((string) $row->email))) . '?s=160&d=404', 'clan_tag' => (string) ($details['User.clan_tag'] ?? ''), 'steam' => (string) ($details['User.steam_account'] ?? ''), 'twitter' => (string) ($details['User.twitter'] ?? '')];
+    }
+
+    // ---- medals and hall of fame ------------------------------------------------------------
+
+    /** Ids of the weapons (weaponstats) whose key matches a pattern of config('xlrstats.medals'). */
+    public function weaponIds(string $pattern): array
+    {
+        return $this->cache('weapon_ids_' . md5($pattern), 3600, fn () => $this->xlr->b3()->table($this->xlr->table('weaponstats'))
+            ->get(['id', 'name'])->filter(fn ($w) => @preg_match($pattern, (string) $w->name))->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+    }
+
+    /** Ids of the body parts that are the head. */
+    private function headIds(): array
+    {
+        return $this->cache('head_ids', 3600, function () {
+            try {
+                return $this->xlr->b3()->table($this->xlr->table('bodyparts'))->get(['id', 'name'])
+                    ->filter(fn ($b) => preg_match('/^(head|helmet)/i', (string) $b->name))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+            } catch (\Throwable) {
+                return [];
+            }
+        });
+    }
+
+    /** Medals of a player: value, level 0..5, next level and progress. */
+    public function playerMedals(object $p): array
+    {
+        $usage = $this->xlr->b3()->table($this->xlr->table('weaponusage'))->where('player_id', $p->id)->pluck('kills', 'weapon_id');
+        $headshots = 0;
+        if ($ids = $this->headIds()) {
+            $headshots = (int) $this->xlr->b3()->table($this->xlr->table('playerbody'))->where('player_id', $p->id)->whereIn('bodypart_id', $ids)->sum('kills');
+        }
+        $stats = ['kills' => (int) $p->kills, 'winstreak' => (int) $p->winstreak, 'rounds' => (int) $p->rounds, 'headshots' => $headshots];
+
+        $medals = [];
+        foreach (config('xlrstats.medals') as $key => $medal) {
+            if (isset($medal['weapons'])) {
+                $ids = $this->weaponIds($medal['weapons']);
+                if (! $ids) {
+                    continue; // the game has no such weapons
+                }
+                $value = (int) collect($ids)->sum(fn ($id) => (int) ($usage[$id] ?? 0));
+            } else {
+                $value = $stats[$medal['stat']] ?? 0;
+            }
+            $level = 0;
+            foreach ($medal['levels'] as $i => $needed) {
+                if ($value >= $needed) {
+                    $level = $i + 1;
+                }
+            }
+            $next = $medal['levels'][$level] ?? null;
+            $from = $level > 0 ? $medal['levels'][$level - 1] : 0;
+            $medals[$key] = $medal + [
+                'key' => $key,
+                'value' => $value,
+                'level' => $level,
+                'next' => $next,
+                'percent' => $next ? (int) floor(max(0, $value - $from) / max(1, $next - $from) * 100) : 100,
+            ];
+        }
+        uasort($medals, fn ($a, $b) => [$b['level'], $b['percent']] <=> [$a['level'], $a['percent']]);
+
+        return $medals;
+    }
+
+    /** Best (and worst) ranked player of every category. */
+    public function hallOfFame(): array
+    {
+        return $this->cache('hall_of_fame', 3600, function () {
+            $best = function (string $column, string $dir = 'desc') {
+                $row = $this->ranked()->orderBy($column, $dir)->first();
+
+                return $row ? ['player' => $row, 'value' => $row->{str_replace(['s.', 'c.'], '', $column)}] : null;
+            };
+            $byWeapons = function (string $pattern, string $field) {
+                $ids = $this->weaponIds($pattern);
+                if (! $ids) {
+                    return null;
+                }
+                $row = $this->ranked()
+                    ->join($this->xlr->table('weaponusage') . ' as u', 'u.player_id', '=', 's.id')
+                    ->whereIn('u.weapon_id', $ids)
+                    ->selectRaw("SUM(u.$field) as medal_value")
+                    ->groupBy(self::PLAYER_COLUMNS)
+                    ->orderByDesc('medal_value')->first();
+
+                return $row && $row->medal_value > 0 ? ['player' => $row, 'value' => (int) $row->medal_value] : null;
+            };
+
+            $fame = [
+                'skill' => ['name' => 'Top Gun', 'description' => 'Highest skill', 'image' => 'xlr_pro_default'] + ($best('s.skill') ?? []),
+                'kills' => ['name' => 'Soldier', 'description' => 'Most kills', 'image' => 'xlr_pro_default'] + ($best('s.kills') ?? []),
+                'ratio' => ['name' => 'Survivor', 'description' => 'Best kill / death ratio', 'image' => 'xlr_pro_actions', 'decimals' => 2] + ($best('s.ratio') ?? []),
+                'winstreak' => ['name' => 'Unstoppable', 'description' => 'Longest kill streak', 'image' => 'xlr_pro_killstreak'] + ($best('s.winstreak') ?? []),
+                'rounds' => ['name' => 'Veteran', 'description' => 'Most rounds played', 'image' => 'xlr_pro_rounds'] + ($best('s.rounds') ?? []),
+                'assists' => ['name' => 'Team Player', 'description' => 'Most assists', 'image' => 'xlr_pro_bash'] + ($best('s.assists') ?? []),
+            ];
+            if ($ids = $this->headIds()) {
+                $row = $this->ranked()->join($this->xlr->table('playerbody') . ' as pb', 'pb.player_id', '=', 's.id')
+                    ->whereIn('pb.bodypart_id', $ids)->selectRaw('SUM(pb.kills) as medal_value')
+                    ->groupBy(self::PLAYER_COLUMNS)->orderByDesc('medal_value')->first();
+                if ($row && $row->medal_value > 0) {
+                    $fame['headshots'] = ['name' => 'Headhunter', 'description' => 'Most headshots', 'image' => 'xlr_pro_headshots', 'player' => $row, 'value' => (int) $row->medal_value];
+                }
+            }
+            foreach (config('xlrstats.medals') as $key => $medal) {
+                if (isset($medal['weapons']) && ($r = $byWeapons($medal['weapons'], 'kills'))) {
+                    $fame['w_' . $key] = ['name' => $medal['name'], 'description' => $medal['description'], 'image' => $medal['image']] + $r;
+                }
+            }
+
+            $shame = [];
+            foreach (config('xlrstats.shame') as $key => $medal) {
+                $r = isset($medal['weapons'])
+                    ? $byWeapons($medal['weapons'], 'deaths')
+                    : ($medal['stat'] === 'losestreak' ? $best('s.losestreak', 'asc') : $best('s.' . $medal['stat']));
+                if ($r && $r['value']) {
+                    $shame[$key] = ['name' => $medal['name'], 'description' => $medal['description'], 'image' => $medal['image']] + $r;
+                }
+            }
+
+            return ['fame' => array_filter($fame, fn ($a) => isset($a['player'])), 'shame' => $shame];
+        });
+    }
+
+    // ---- player extras ----------------------------------------------------------------------
+
+    /** Kills and deaths per body part. */
+    public function hitZones(int $playerId): array
+    {
+        try {
+            return $this->xlr->b3()->table($this->xlr->table('playerbody') . ' as pb')
+                ->join($this->xlr->table('bodyparts') . ' as b', 'b.id', '=', 'pb.bodypart_id')
+                ->where('pb.player_id', $playerId)
+                ->orderByDesc('pb.kills')->get(['b.name', 'pb.kills', 'pb.deaths'])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Play time from xlr_ctime: total, sessions, a weekday x hour heat map (minutes), the last sessions.
+     * Only the last :days days count for the heat map.
+     */
+    public function activity(int $clientId, int $days = 180): ?array
+    {
+        $guid = $this->xlr->b3()->table($this->xlr->table('clients'))->where('id', $clientId)->value('guid');
+        if (! $guid) {
+            return null;
+        }
+        try {
+            $rows = $this->xlr->b3()->table($this->xlr->table('ctime'))
+                ->where('guid', $guid)->where('gone', '>', 0)
+                ->orderBy('came')->get(['came', 'gone']);
+        } catch (\Throwable) {
+            return null;
+        }
+        if ($rows->isEmpty()) {
+            return null;
+        }
+        $tz = new \DateTimeZone(config('app.timezone'));
+        $since = time() - $days * 86400;
+        $heat = array_fill(0, 7, array_fill(0, 24, 0));
+        $total = 0;
+        $perDay = [];
+        foreach ($rows as $row) {
+            $came = (int) $row->came;
+            $gone = min((int) $row->gone, $came + 12 * 3600); // ignore broken sessions longer than 12 hours
+            if ($gone <= $came) {
+                continue;
+            }
+            $total += $gone - $came;
+            if ($gone < $since) {
+                continue;
+            }
+            // spread the session over the hours it covers
+            for ($t = max($came, $since); $t < $gone; $t = $next) {
+                $d = (new \DateTimeImmutable('@' . $t))->setTimezone($tz);
+                $next = min($gone, $d->setTime((int) $d->format('G'), 0)->getTimestamp() + 3600);
+                $heat[(int) $d->format('N') - 1][(int) $d->format('G')] += ($next - $t) / 60;
+                $perDay[$d->format('Y-m-d')] = ($perDay[$d->format('Y-m-d')] ?? 0) + ($next - $t);
+            }
+        }
+
+        return [
+            'total' => $total,
+            'sessions' => $rows->count(),
+            'average' => (int) round($total / max(1, $rows->count())),
+            'heat' => $heat,
+            'max' => max(1, max(array_map('max', $heat))),
+            'days' => count($perDay),
+            'last' => $rows->sortByDesc('came')->take(8)->values()->all(),
+        ];
+    }
+
+    /** Other names a player used. */
+    public function aliases(int $clientId, int $limit = 20): array
+    {
+        try {
+            return $this->xlr->b3()->table($this->xlr->table('aliases'))->where('client_id', $clientId)
+                ->orderByDesc('num_used')->limit($limit)->get(['alias', 'num_used', 'time_add', 'time_edit'])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /** IP addresses a player used (dashboard only). */
+    public function ipAliases(int $clientId, int $limit = 50): array
+    {
+        try {
+            return $this->xlr->b3()->table($this->xlr->table('ipaliases'))->where('client_id', $clientId)
+                ->orderByDesc('time_edit')->limit($limit)->get(['ip', 'num_used', 'time_add', 'time_edit'])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Other clients seen on the same IP addresses (dashboard only): the usual way to spot
+     * second accounts and ban evaders.
+     */
+    public function sharedIpClients(int $clientId, array $ips): array
+    {
+        $ips = array_values(array_unique(array_filter($ips)));
+        if ($ips === []) {
+            return [];
+        }
+        $b3 = $this->xlr->b3();
+        try {
+            $viaAlias = $b3->table($this->xlr->table('ipaliases'))->whereIn('ip', $ips)
+                ->where('client_id', '!=', $clientId)->pluck('client_id')->all();
+        } catch (\Throwable) {
+            $viaAlias = [];
+        }
+        $viaClient = $b3->table($this->xlr->table('clients'))->whereIn('ip', $ips)
+            ->where('id', '!=', $clientId)->pluck('id')->all();
+        $ids = array_values(array_unique(array_merge($viaAlias, $viaClient)));
+        if ($ids === []) {
+            return [];
+        }
+
+        return $b3->table($this->xlr->table('clients') . ' as c')
+            ->leftJoin($this->xlr->table('playerstats') . ' as s', 's.client_id', '=', 'c.id')
+            ->whereIn('c.id', array_slice($ids, 0, 100))
+            ->orderByDesc('c.time_edit')
+            ->get(['c.id as client_id', 'c.name', 'c.ip', 'c.time_edit', 's.id', 's.skill'])->all();
+    }
+
+    /** Every penalty of a client, including notices and expired ones (dashboard only). */
+    public function allPenalties(int $clientId, int $limit = 100): array
+    {
+        return $this->xlr->b3()->table($this->xlr->table('penalties') . ' as p')
+            ->leftJoin($this->xlr->table('clients') . ' as a', 'a.id', '=', 'p.admin_id')
+            ->where('p.client_id', $clientId)->orderByDesc('p.time_add')->limit($limit)
+            ->get(['p.type', 'p.duration', 'p.inactive', 'p.reason', 'p.time_add', 'p.time_expire', 'a.name as admin'])->all();
+    }
+
+    /** Monthly skill history of a player (oldest first). */
+    public function playerHistoryMonthly(int $clientId, int $months = 24): array
+    {
+        try {
+            return $this->xlr->b3()->table($this->xlr->table('history_monthly'))
+                ->where('client_id', $clientId)
+                ->orderByDesc('year')->orderByDesc('month')->limit($months)
+                ->get(['year', 'month', 'skill', 'kills', 'deaths'])->reverse()->values()->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Best players since the last weekly / monthly snapshot of the history plugin:
+     * kills and skill gained since then.
+     */
+    public function periodLeaders(string $period, int $limit = 10): array
+    {
+        $table = $this->xlr->table($period === 'month' ? 'history_monthly' : 'history_weekly');
+
+        return $this->cache("period_$period", 600, function () use ($table, $period, $limit) {
+            try {
+                $b3 = $this->xlr->b3();
+                $last = $b3->table($table)->orderByDesc('year')->orderByDesc($period === 'month' ? 'month' : 'week')->first(['year', 'month', 'week', 'day']);
+                if (! $last) {
+                    return null;
+                }
+                $rows = $this->ranked(null, false)
+                    ->join($table . ' as h', 'h.client_id', '=', 's.client_id')
+                    ->where('h.year', $last->year)
+                    ->where($period === 'month' ? 'h.month' : 'h.week', $period === 'month' ? $last->month : $last->week)
+                    ->whereRaw('s.kills > h.kills')
+                    ->addSelect($b3->raw('s.kills - h.kills as gain_kills'), $b3->raw('s.skill - h.skill as gain_skill'), $b3->raw('s.deaths - h.deaths as gain_deaths'))
+                    ->orderByDesc('gain_kills')->limit($limit)->get()->all();
+
+                return ['since' => sprintf('%04d-%02d-%02d', $last->year, $last->month, max(1, (int) $last->day)), 'players' => $rows];
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /** Ranked players per country (GeoIP), most first. */
+    public function countries(): array
+    {
+        return $this->cache('countries', 3600, function () {
+            $counts = [];
+            $names = [];
+            $this->ranked(null, false)->select('c.ip', 's.skill')->orderBy('s.id')->chunk(2000, function ($rows) use (&$counts, &$names) {
+                foreach ($rows as $row) {
+                    [$cc, $name] = Xlr::flag($row->ip);
+                    $counts[$cc] = ($counts[$cc] ?? 0) + 1;
+                    $names[$cc] = $name;
+                }
+            });
+            arsort($counts);
+            $result = [];
+            foreach ($counts as $cc => $n) {
+                $result[] = ['code' => $cc, 'name' => $names[$cc], 'players' => $n];
+            }
+
+            return $result;
+        });
     }
 }

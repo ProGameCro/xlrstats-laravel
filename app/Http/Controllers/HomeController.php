@@ -30,6 +30,7 @@ class HomeController extends Controller
             'maps' => array_slice($stats->maps(), 0, 6),
             'lastSeen' => $stats->lastSeen(8),
             'mia' => $xlr->option('showMIA') ? $stats->missingInAction(8) : [],
+            'week' => $stats->periodLeaders('week', 5),
         ]);
     }
 }

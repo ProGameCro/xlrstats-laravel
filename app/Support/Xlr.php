@@ -213,7 +213,21 @@ class Xlr
 
     public static function flag(?string $ip): array
     {
-        return GeoIp::country($ip);
+        [$code, $name] = GeoIp::country($ip);
+
+        return [$code, self::countryName($code, $name)];
+    }
+
+    /** Country name in the current language (intl), the GeoIP English name otherwise. */
+    public static function countryName(?string $code, ?string $fallback = null): ?string
+    {
+        $locale = app()->getLocale();
+        if ($locale === 'en' || ! $code || strlen($code) !== 2 || ! class_exists(\Locale::class)) {
+            return $fallback;
+        }
+        $name = \Locale::getDisplayRegion('-' . strtoupper($code), $locale);
+
+        return $name !== '' && strcasecmp($name, $code) !== 0 ? $name : $fallback;
     }
 
     /** Game color codes (^1 ... ^9) removed. */
@@ -228,5 +242,60 @@ class Xlr
         $name = trim(self::stripColors(trim((string) $fixed) !== '' ? $fixed : $name));
 
         return $name !== '' ? $name : 'Unknown Soldier';
+    }
+
+    /** Points of a sparkline (SVG polyline and area) for a list of values, null with fewer than 2 values. */
+    public static function sparkline(array $values, int $w = 600, int $h = 120): ?array
+    {
+        $values = array_values(array_map('floatval', $values));
+        if (count($values) < 2) {
+            return null;
+        }
+        $min = min($values);
+        $max = max($values);
+        $range = max(1, $max - $min);
+        $n = count($values) - 1;
+        $coords = [];
+        foreach ($values as $i => $v) {
+            $coords[] = round($i / $n * $w, 1) . ',' . round($h - 8 - ($v - $min) / $range * ($h - 16), 1);
+        }
+
+        return ['line' => implode(' ', $coords), 'area' => "0,$h " . implode(' ', $coords) . " $w,$h", 'w' => $w, 'h' => $h, 'min' => $min, 'max' => $max, 'first' => $values[0], 'last' => $values[$n]];
+    }
+
+    /** Roman numeral for medal levels. */
+    public static function roman(int $n): string
+    {
+        return ['', 'I', 'II', 'III', 'IV', 'V'][$n] ?? (string) $n;
+    }
+
+    /** Human play time: 3d 4h, 5h 12m, 14m. */
+    public static function duration(int $seconds): string
+    {
+        $d = intdiv($seconds, 86400);
+        $h = intdiv($seconds % 86400, 3600);
+        $m = intdiv($seconds % 3600, 60);
+
+        return $d ? "{$d}d {$h}h" : ($h ? "{$h}h {$m}m" : "{$m}m");
+    }
+
+    /** Body region (head, torso_upper, arm_upper, ...) and side of a game body part name. */
+    public static function bodyRegion(string $name): array
+    {
+        $n = strtolower($name);
+        $side = str_contains($n, 'left') ? 'left' : (str_contains($n, 'right') ? 'right' : null);
+        $region = match (true) {
+            (bool) preg_match('/head|helmet/', $n) => 'head',
+            str_contains($n, 'neck') => 'neck',
+            (bool) preg_match('/torso_lower|groin|butt|pelvis|stomach|hip/', $n) => 'torso_lower',
+            (bool) preg_match('/torso|vest|chest|body|spine/', $n) => 'torso_upper',
+            str_contains($n, 'hand') => 'hand',
+            str_contains($n, 'foot') => 'foot',
+            str_contains($n, 'arm') => str_contains($n, 'lower') ? 'arm_lower' : 'arm_upper',
+            str_contains($n, 'leg') => str_contains($n, 'lower') ? 'leg_lower' : 'leg_upper',
+            default => null,
+        };
+
+        return [$region, $side];
     }
 }

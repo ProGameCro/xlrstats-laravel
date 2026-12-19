@@ -22,7 +22,7 @@
             @forelse ($players as $p)
                 <tr class="{{ $p->hide ? 'opacity-60' : '' }}">
                     <td class="text-muted">{{ $p->id }}</td>
-                    <td class="max-w-[200px]"><div class="truncate text-head">{{ Xlr::stripColors($p->name) }}</div><div class="text-xs text-muted">{{ $p->connections }} {{ __('connections') }}</div></td>
+                    <td class="max-w-[200px]"><a href="{{ route('dashboard.players.show', ['player' => $p->id, 'server' => $current->id]) }}" class="block truncate text-head hover:text-lime">{{ Xlr::stripColors($p->name) }}</a><div class="text-xs text-muted">{{ $p->connections }} {{ __('connections') }}</div></td>
                     <td class="num text-lime">{{ number_format($p->skill) }}</td>
                     <td class="num hidden sm:table-cell">{{ number_format($p->kills) }}</td>
                     <td>
